@@ -99,7 +99,7 @@ local function rodar(nome, p, minutos, fama, semente, mexer)
 			end
 			cenas[uid] = cena
 		end,
-	})
+	}, 1)
 	local gasto, pior = os.clock(), 0
 	for k = 1, minutos * 600 do
 		agora += 0.1

@@ -8,6 +8,7 @@ local Caminho = require(Compartilhado:WaitForChild("Caminho"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
+local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 local Tarefas = require(Compartilhado:WaitForChild("Tarefas"))
 
 local MOER_TRIGO = 4 -- segundos; tudo o que estiver no moinho de uma vez
@@ -21,15 +22,16 @@ local COMECO = { pao = 6, fritas = 4, moida = 4, lanches = 1, milho = 4, bois = 
 local Cozinha = {}
 Cozinha.__index = Cozinha
 
--- `mundo`: emitir(chave, valor ou nil), dinheiro()
-function Cozinha.nova(planta: Planta.Dados, preso: { boolean }, balcoes: { string }, agora: number, mundo: any)
+-- `mundo`: emitir(chave, valor ou nil), dinheiro(), e as tabelas niveis (melhorias) e equipe (funcionários).
+-- `salvo` = o que Cozinha:guardar devolveu da outra vez; sem ele, começa com um pouco de tudo.
+function Cozinha.nova(planta: Planta.Dados, preso: { boolean }, balcoes: { string }, agora: number, mundo: any, salvo: any?)
 	local self = setmetatable({
 		mundo = mundo,
 		e = {
 			k = {
 				trigo = 0, moe = 0, farinha = 0, massa = 0, assa = 0, assado = 0, pao = COMECO.pao,
 				frig = 0, doca = 0, cru = 0, moida = COMECO.moida, frita = 0, fritas = COMECO.fritas,
-				lanches = COMECO.lanches, feitos = 0, tem = {}, balcoes = {},
+				lanches = COMECO.lanches, feitos = 0, tem = {}, balcoes = {}, niv = mundo.niveis or {}, equipe = mundo.equipe or {},
 			},
 			m = {},
 		} :: any,
@@ -38,7 +40,10 @@ function Cozinha.nova(planta: Planta.Dados, preso: { boolean }, balcoes: { strin
 		boisAndando = {}, -- [chave] = quando chega
 		proximo = 1,
 	}, Cozinha)
-	self:medir(planta, preso, balcoes, agora, true)
+	if salvo then
+		self:_voltar(salvo, agora)
+	end
+	self:medir(planta, preso, balcoes, agora, not salvo)
 	self.sujos.m = true
 	return self
 end
@@ -47,10 +52,142 @@ end
 
 local LETRA = { field_wheat = "f", field_corn = "f", pen = "p" }
 
-local function campoNovo(id: string, agora: number, pronto: boolean?)
-	local trigo = id == "field_wheat"
-	local quantos = (if trigo then Numeros.trigoValores else Numeros.milhoValores)[1]
-	return { t = if trigo then "trigo" else "milho", u = table.create(quantos, if pronto then 0 else agora + Numeros.segundosCrescer) }
+function Cozinha:_campoNovo(id: string, agora: number, pronto: boolean?)
+	local tipo = if id == "field_wheat" then "trigo" else "milho"
+	return { t = tipo, u = table.create(Progresso.valor(self.e.k.niv, tipo), if pronto then 0 else agora + Numeros.segundosCrescer) }
+end
+
+-- Subiu o nível de alguma coisa. No campo, os pés novos já nascem prontos: dá para ver o que se comprou.
+function Cozinha:melhorou()
+	local function encher(campo)
+		for i = #campo.u + 1, Progresso.valor(self.e.k.niv, campo.t) do
+			campo.u[i] = 0
+		end
+	end
+	for chave, valor in self.e do
+		if valor.u then
+			encher(valor)
+			self.sujos[chave] = true
+		end
+	end
+	for _, id in { "field_wheat", "field_corn" } do
+		for _, campo in self.guardados[id] do
+			encher(campo)
+		end
+	end
+	self.sujos.k = true
+end
+
+------------------------------------------------------------------ salvar e voltar
+
+local CONTADORES = { "trigo", "farinha", "massa", "assado", "pao", "frig", "doca", "cru", "moida", "fritas", "lanches", "feitos" }
+
+-- Uma cópia simples de tudo, para o salvamento. O que está no meio do caminho conta como pronto.
+-- `maos` = o que cada um está levando: volta para o lugar de onde veio.
+function Cozinha:guardar(maos: { Tarefas.Mao })
+	local e = self.e
+	local k = {}
+	for _, nome in CONTADORES do
+		k[nome] = e.k[nome]
+	end
+	k.trigo += e.k.moe
+	k.assado += e.k.assa
+	k.fritas += e.k.frita
+	for _ in self.boisAndando do
+		k.frig += 1
+	end
+	local function copiar(valor)
+		if valor.u then
+			local u = {}
+			for i, quando in valor.u do
+				u[i] = math.ceil(quando)
+			end
+			return { t = valor.t, u = u }
+		end
+		local bois = {}
+		for i, boi in valor.bois do
+			bois[i] = { k = boi.k, comeu = boi.comeu, ate = if boi.ate then math.ceil(boi.ate) else nil }
+		end
+		return { milho = valor.milho, bois = bois }
+	end
+	local lugares, guardados, milho = {}, {}, 0
+	for chave, valor in e do
+		if valor.u or valor.bois then
+			lugares[chave] = copiar(valor)
+		end
+	end
+	for id, lista in self.guardados do
+		guardados[id] = {}
+		for i, valor in lista do
+			guardados[id][i] = copiar(valor)
+		end
+	end
+	for _, mao in maos do
+		if mao.item == "milho" then
+			milho += mao.n
+		elseif mao.item then
+			local onde = if mao.item == "carne" then "doca" elseif mao.item == "lanche" then "lanches" else mao.item
+			k[onde] += mao.n
+		end
+	end
+	for _, curral in lugares do -- o milho da mão vai para o cocho que tiver espaço
+		if curral.bois then
+			local cabe = math.min(milho, Tarefas.COCHO - curral.milho)
+			curral.milho += cabe
+			milho -= cabe
+		end
+	end
+	return { k = k, lugares = lugares, guardados = guardados }
+end
+
+-- Confere cada número: um salvamento estragado não pode travar a cozinha.
+function Cozinha:_voltar(salvo: any, agora: number)
+	local function inteiro(v: any, maior: number): number
+		return if type(v) == "number" and v == v then math.clamp(math.floor(v), 0, maior) else 0
+	end
+	local function tabela(v: any): any
+		return if type(v) == "table" then v else {}
+	end
+	local function ler(id: string, v: any)
+		if id == "pen" then
+			local curral, usados = { milho = inteiro(v.milho, Tarefas.COCHO), bois = {} }, {}
+			for _, boi in tabela(v.bois) do
+				local lugar = inteiro(tabela(boi).k, #Tarefas.LUGARES_BOI)
+				if lugar > 0 and not usados[lugar] then
+					usados[lugar] = true
+					local ate = inteiro(boi.ate, agora + Numeros.segundosBoi)
+					table.insert(curral.bois, { k = lugar, comeu = inteiro(boi.comeu, Numeros.milhoPorBoi), ate = if ate > 0 then ate else nil })
+				end
+			end
+			return curral
+		end
+		local campo = self:_campoNovo(id, agora, true)
+		for i in campo.u do
+			campo.u[i] = inteiro(tabela(v.u)[i], agora + Numeros.segundosCrescer)
+		end
+		return campo
+	end
+	local k = self.e.k
+	for _, nome in CONTADORES do
+		k[nome] = inteiro(tabela(salvo.k)[nome], 1e6)
+	end
+	k.frigFim = if k.frig > 0 then agora + FRIGORIFICO else nil
+	for chave, valor in tabela(salvo.lugares) do
+		if type(chave) == "string" and type(valor) == "table" then
+			local letra = string.sub(chave, 1, 1)
+			if letra == "p" or letra == "f" then
+				self.e[chave] = ler(if letra == "p" then "pen" elseif valor.t == "trigo" then "field_wheat" else "field_corn", valor)
+				self.sujos[chave] = true
+			end
+		end
+	end
+	for id, lista in self.guardados do
+		for _, valor in tabela(tabela(salvo.guardados)[id]) do
+			if type(valor) == "table" then
+				table.insert(lista, ler(id, valor))
+			end
+		end
+	end
 end
 
 function Cozinha:medir(planta: Planta.Dados, preso: { boolean }, balcoes: { string }, agora: number, comeco: boolean?)
@@ -90,7 +227,7 @@ function Cozinha:medir(planta: Planta.Dados, preso: { boolean }, balcoes: { stri
 					end
 				end
 			end
-			e[chave] = valor or campoNovo(id, agora, comeco)
+			e[chave] = valor or self:_campoNovo(id, agora, comeco)
 			self.sujos[chave] = true
 		end
 	end
@@ -187,12 +324,12 @@ function Cozinha:passo(agora: number)
 		sujos.k = true
 	end
 	if k.cru > 0 and not k.moiFim and k.tem.grinder then
-		k.moiFim = agora + Numeros.moedorValores[1]
+		k.moiFim = agora + Progresso.valor(k.niv, "moedor")
 		sujos.k = true
 	end
 	if k.frigFim and agora >= k.frigFim then
 		k.frig -= 1
-		k.doca += Numeros.carnesValores[1]
+		k.doca += Progresso.valor(k.niv, "carnes")
 		k.frigFim = if k.frig > 0 then agora + FRIGORIFICO else nil
 		sujos.k = true
 	end
@@ -328,7 +465,7 @@ function Cozinha:fazer(tarefa: string, uid: string, mao: Tarefas.Mao, cabe: numb
 	elseif tarefa == "por_farinha" then
 		k.massa += usar(mao.n)
 	elseif tarefa == "sovar" then
-		k.assa = math.min(k.massa, Numeros.fornoValores[1])
+		k.assa = math.min(k.massa, Progresso.valor(k.niv, "forno"))
 		k.massa -= k.assa
 		k.assaFim = agora + Numeros.segundosForno
 	elseif tarefa == "tirar_pao" then
@@ -360,7 +497,7 @@ function Cozinha:fazer(tarefa: string, uid: string, mao: Tarefas.Mao, cabe: numb
 	elseif tarefa == "moer" then
 		k.cru += usar(mao.n)
 	elseif tarefa == "fritar" then
-		k.frita = math.min(k.moida, Numeros.fritaValores[1])
+		k.frita = math.min(k.moida, Progresso.valor(k.niv, "frita"))
 		k.moida -= k.frita
 		k.fritaFim = agora + Numeros.segundosFritar
 	elseif tarefa == "montar" then

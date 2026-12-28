@@ -13,9 +13,11 @@ export type Item = {
 	largura: number?, -- em objeto: espaço que ocupa, com a frente para a rua
 	fundo: number?,
 	limite: number?, -- quantos o jogador pode ter
+	fama: number?, -- a partir de qual fama
+	bonus: number?, -- quanto aumenta a renda (%) enquanto está no restaurante
 }
 
-Catalogo.ABAS = { "walls", "floors", "tables", "kitchen", "farm" }
+Catalogo.ABAS = { "walls", "floors", "tables", "kitchen", "farm", "extras" }
 
 Catalogo.ITENS = {
 	{ id = "wall_brick", aba = "walls", tipo = "parede", preco = 10 },
@@ -46,6 +48,15 @@ Catalogo.ITENS = {
 	{ id = "pen", aba = "farm", tipo = "objeto", largura = 19, fundo = 19, preco = 0, limite = Numeros.currais },
 } :: { Item }
 
+-- Objetos entre as famas. O nome em português é o do simulador, que manda no preço, na fama e no bônus.
+for _, q in { { "trash_can", "Lixeira", 2, 2 }, { "sidewalk_sign", "Placa na calçada", 3, 2 }, { "cash_register", "Caixa registradora", 2, 2 } } do
+	for _, extra in Numeros.extras do
+		if extra.nome == q[2] then
+			table.insert(Catalogo.ITENS, { id = q[1], aba = "extras", tipo = "objeto", largura = q[3], fundo = q[4], preco = extra.preco, fama = extra.fama, bonus = extra.bonus, limite = 1 })
+		end
+	end
+end
+
 Catalogo.porId = {} :: { [string]: Item }
 for _, item in Catalogo.ITENS do
 	Catalogo.porId[item.id] = item
@@ -66,6 +77,15 @@ function Catalogo.preco(id: string, comprados: number): number
 		return Numeros.mesasPreco[math.min(comprados + 1, #Numeros.mesasPreco)]
 	end
 	return Catalogo.porId[id].preco
+end
+
+-- Quanto os objetos que estão no restaurante aumentam a renda (%).
+function Catalogo.bonus(objetos: { [string]: { id: string } }): number
+	local soma = 0
+	for _, o in objetos do
+		soma += Catalogo.porId[o.id].bonus or 0
+	end
+	return soma
 end
 
 return Catalogo

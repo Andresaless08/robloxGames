@@ -16,7 +16,11 @@ local FORTE = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.
 
 -- ícones desenhados para o Último Hambúrguer: folhas de 6 colunas, 128 px cada
 local ICONES = {
+	lua = { "rbxassetid://103583027082096", 0, 0 },
+	sol = { "rbxassetid://103583027082096", 1, 0 },
 	moeda = { "rbxassetid://103583027082096", 2, 0 },
+	estrela = { "rbxassetid://103583027082096", 3, 0 },
+	vaca = { "rbxassetid://103583027082096", 3, 1 },
 	pao = { "rbxassetid://103583027082096", 4, 0 },
 	farinha = { "rbxassetid://103583027082096", 5, 0 },
 	carne = { "rbxassetid://103583027082096", 0, 1 },
@@ -27,6 +31,15 @@ local ICONES = {
 	seta = { "rbxassetid://92019499739140", 4, 0 },
 	xis = { "rbxassetid://92019499739140", 2, 1 },
 	check = { "rbxassetid://92019499739140", 1, 1 },
+	equipe = { "rbxassetid://92019499739140", 0, 1 },
+	sapato = { "rbxassetid://92019499739140", 3, 1 },
+	bandeja = { "rbxassetid://92019499739140", 1, 2 },
+	chefe = { "rbxassetid://92019499739140", 2, 2 },
+	frigideira = { "rbxassetid://92019499739140", 4, 2 },
+	moedor = { "rbxassetid://92019499739140", 3, 3 },
+	forno = { "rbxassetid://92019499739140", 4, 3 },
+	melhoria = { "rbxassetid://70789013473361", 0, 0 },
+	caixa = { "rbxassetid://70789013473361", 4, 0 },
 }
 
 -- celular deitado encolhe, mas nenhum botão fica com menos de 44
@@ -87,38 +100,6 @@ function Ui.icone(nome: string, props: { [string]: any }, pai: Instance?): Image
 	end
 	i.Parent = pai
 	return i
-end
-
--- sol e lua do relógio, desenhados aqui: as folhas de ícones não têm
-function Ui.sol(props: { [string]: any }, pai: Instance?): Frame
-	local f = Ui.criar("Frame", { BackgroundTransparency = 1 })
-	for nome, valor in props do
-		f[nome] = valor
-	end
-	local meio, centro = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-	for i = 0, 3 do -- cada barra faz dois raios
-		local raio = Ui.criar("Frame", { AnchorPoint = meio, Position = centro, Size = UDim2.fromScale(0.12, 1), Rotation = i * 45, BackgroundColor3 = Ui.COR.laranja, BorderSizePixel = 0 }, f)
-		Ui.canto(raio, 4)
-	end
-	for _, d in { { 0.72, Ui.COR.vidro }, { 0.56, Color3.fromHex("#FFC94D") } } do
-		local bola = Ui.criar("Frame", { AnchorPoint = meio, Position = centro, Size = UDim2.fromScale(d[1], d[1]), BackgroundColor3 = d[2], BorderSizePixel = 0 }, f)
-		Ui.canto(bola, 40)
-	end
-	f.Parent = pai
-	return f
-end
-function Ui.lua(props: { [string]: any }, pai: Instance?): Frame
-	local f = Ui.criar("Frame", { BackgroundTransparency = 1 })
-	for nome, valor in props do
-		f[nome] = valor
-	end
-	local bola = Ui.criar("Frame", { Position = UDim2.fromScale(0.08, 0.08), Size = UDim2.fromScale(0.84, 0.84), BackgroundColor3 = Color3.fromHex("#FFF0B8"), BorderSizePixel = 0 }, f)
-	Ui.canto(bola, 40)
-	-- a mordida que faz a lua crescente
-	local sombra = Ui.criar("Frame", { Position = UDim2.fromScale(0.36, -0.02), Size = UDim2.fromScale(0.72, 0.72), BackgroundColor3 = Ui.COR.vidro, BorderSizePixel = 0 }, f)
-	Ui.canto(sombra, 40)
-	f.Parent = pai
-	return f
 end
 
 function Ui.botao(props: { [string]: any }, texto: string, cor: Color3, pai: Instance?): TextButton

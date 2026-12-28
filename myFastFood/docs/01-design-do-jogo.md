@@ -107,7 +107,9 @@ Com o frigorífico colado no lote, os dois caminhões do fastfood deixam de ser 
 
 O telhado, o letreiro, o toldo e as floreiras se refazem sozinhos conforme as paredes.
 
-**Ainda não salva:** quando o jogador sai, o lote volta a ficar livre e a construção some. O salvamento é a etapa 3.
+**Salvamento:** tudo é salvo a cada minuto, ao sair e quando o servidor fecha: construção, inventário, dinheiro, fama, níveis, equipe, skills, estoque, plantas e gado. Quem volta recebe o restaurante igual em qualquer lote livre; o que estava crescendo termina de crescer enquanto a pessoa está fora. Se a nuvem da Roblox falhar, o jogo espera e tenta de novo, sem deixar começar do zero por cima do salvo.
+
+**Objetos que aumentam a renda** (aba Extras): lixeira (fama 0.3, $60), placa na calçada (0.6, $80) e caixa registradora (0.8, $100). Cada um dá +2% enquanto está no restaurante.
 
 ## Visual
 
@@ -162,13 +164,15 @@ Trigo → MOINHO → farinha → MESA DE MASSA (sovar) → FORNO → armário de
 | Fritar | 8 s; 2 carnes por vez; vão sozinhas para a montagem |
 | Montar | 0,8 s; 1 pão e 1 carne; o hambúrguer voa para o balcão mais perto da montagem |
 | Carregar | Até 5 de um tipo. O xis na tela joga fora o que está na mão |
-| Servir | O garçom pega no balcão, até 3 por vez. O jogador também serve e limpa |
+| Servir | O jogador serve e limpa até contratar o garçom, que pega no balcão para várias mesas de uma vez |
 
 Quem começa já tem 6 pães, 8 carnes, 1 hambúrguer e 2 bezerros. Guardar um campo ou curral guarda também as plantas e os bois, do jeito que estavam. Uma seta mostra sempre o próximo passo. Se um muro fechar o caminho, o boi chega ao frigorífico do mesmo jeito.
 
 **Para o salão cheio** (10 mesas, 25 hambúrgueres por minuto): 3 canteiros de trigo, 2 de milho e 15 bois. Com 2 currais de 18×18, tudo cabe no lote de 120×120 e sobra espaço (ver o lote 1 da maquete).
 
-**Funcionários:** Campo cuida de trigo, milho e moinho. Gado cuida do cocho, dos bois e da carne até o moedor. Cozinha sova, assa, frita e monta. Salão serve e limpa.
+**Funcionários:** Campo cuida de trigo, milho e moinho. Gado cuida do cocho, dos bois e da carne até o moedor. Cozinha sova, assa, frita e monta. Salão serve e limpa. O dono escolhe a área de cada contratação; o preço depende de quantos já tem. Cada nível dá +20% de velocidade (o andar para em 22 studs por segundo) e, de tempos em tempos, mais carga. O que já tem funcionário deixa de aparecer nas dicas.
+
+**Quanto a equipe rende** (simulação, os 4 contratados e ninguém ajudando): 6 hambúrgueres por minuto no nível 1, 13 no nível 4, 21 no nível 6 e 22 no nível 10. Com 10 mesas o salão vai até uns 25 por minuto; o resto da procura é do delivery.
 
 **Equilíbrio:** as máquinas do começo são lentas de propósito, para cada melhoria valer. Na simulação, uma pessoa sozinha faz uns 65 hambúrgueres em 40 min.
 
@@ -176,7 +180,7 @@ Quem começa já tem 6 pães, 8 carnes, 1 hambúrguer e 2 bezerros. Guardar um c
 
 - Quantidade fixa de campos: 3 de trigo e 2 de milho. O que cresce é quanto cada um rende.
 - Trigo por campo: 12 → 20 → 45 → 60 → 100. Cada colhida traz 5, até o limite que a pessoa carrega.
-- A planta muda de aparência a cada nível, para a melhoria aparecer [Proposta].
+- A planta fica maior a cada nível, para a melhoria aparecer [Proposta].
 - **Tempo para crescer de novo: 4 min** [Proposta]. Com os 2 min do Last Burguer, o campo de 12 já bastaria por muito tempo.
 - Com a van e o caminhão, o 60 passa a ser necessário, e falta mais um nível: **100 por campo** [Proposta].
 - Todas as quantidades são definidas no simulador.
@@ -185,7 +189,7 @@ Quem começa já tem 6 pães, 8 carnes, 1 hambúrguer e 2 bezerros. Guardar um c
 
 - Até a fama 1.0, o jogador compra na mão, para aprender.
 - **A partir da fama 1.0, o funcionário do Gado compra sozinho** e mantém o curral cheio [Proposta]. No fim do jogo são cerca de 6 bezerros por minuto; na mão seria impossível.
-- Um botão liga e desliga a compra automática, com opção de guardar um mínimo de dinheiro (exemplo: não comprar se tiver menos de $500).
+- Um botão liga e desliga a compra automática, e ele nunca deixa menos de $100 no caixa. Com carne sobrando no frigorífico, para de comprar.
 
 ## Skills do personagem
 
@@ -195,6 +199,7 @@ Quem começa já tem 6 pães, 8 carnes, 1 hambúrguer e 2 bezerros. Guardar um c
 | **Agility** | Anda um pouco mais rápido | +1% por nível (até +49%) |
 
 - Sobem **usando**: carregar dá Strength, andar trabalhando dá Agility [Proposta]. Assim não se compram com Robux nem com dinheiro.
+- Hoje: Strength ganha 8 XP por item entregue; Agility, 1 XP por stud andado entre um trabalho e outro, até 60 [Hipótese].
 - Nível máximo 50, com curva própria: 300 XP para o primeiro nível e 12% a mais a cada nível.
 - As skills são da pessoa. Valem também quando ela ajuda no lote de um amigo.
 - Funcionários têm um nível só, comprado, que melhora carga e velocidade juntas.
@@ -441,7 +446,7 @@ São 27 objetos, da lixeira ao hambúrguer gigante no telhado. Cada um aumenta a
 |---|---|---|
 | 1 | Mapa com a arte final (**pronto**), construção em lotes girados (**pronta**), clientes e um garçom andando (**prontos**) | Funciona em 5 plantas diferentes e avisa quando algo ficou inacessível |
 | 2 | Cadeia do hambúrguer em cada lote | 2 restaurantes ao mesmo tempo, sem misturar dinheiro nem estoque |
-| 3 | Fama até 1.0, compras dessa fase, funcionários e salvamento | Sair e voltar mantém tudo |
+| 3 | Fama até 1.0, compras dessa fase, funcionários e salvamento (**prontos**; falta conferir o salvamento na versão publicada) | Sair e voltar mantém tudo |
 | 4 | Primeiros 10 minutos, amigo ajudando | Uma criança entende sozinha, no celular |
 | 5 | Teste com 5 a 8 crianças | A maioria pede para jogar de novo |
 | 6 | Fama até 3.0, bicicleta do delivery, veículos e ranking na praça | |

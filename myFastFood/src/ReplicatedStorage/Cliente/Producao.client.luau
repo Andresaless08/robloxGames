@@ -10,7 +10,9 @@ local Caminho = require(Compartilhado:WaitForChild("Caminho"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Tarefas = require(Compartilhado:WaitForChild("Tarefas"))
+local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 local Canal = require(script.Parent:WaitForChild("Canal"))
+local Carga = require(script.Parent:WaitForChild("Carga"))
 local Ferramentas = require(script.Parent:WaitForChild("Ferramentas"))
 local Gestos = require(script.Parent:WaitForChild("Gestos"))
 local Sons = require(script.Parent:WaitForChild("Sons"))
@@ -113,7 +115,7 @@ local MUDAS = {
 }
 local PLANTA = { trigo = "Wheat", milho = "Corn" }
 
-local function desenharPe(q: Peca, nome: string, tipo: string, fase: number)
+local function desenharPe(q: Peca, nome: string, tipo: string, fase: number, nivel: number)
 	local p = q.m:FindFirstChild(nome, true)
 	local molde = Moldes[q.id]
 	local original = molde:FindFirstChild(nome, true)
@@ -121,7 +123,7 @@ local function desenharPe(q: Peca, nome: string, tipo: string, fase: number)
 		return
 	end
 	local muda = MUDAS[tipo][fase]
-	local k = if muda then muda[2] else 1
+	local k = (if muda then muda[2] else 1) * (1 + 0.07 * (nivel - 1))
 	local onde = molde.PrimaryPart.CFrame:ToObjectSpace(original.CFrame)
 	p.TextureID = if muda then "" else original.TextureID
 	p.Color = if muda then muda[3] else BRANCO
@@ -129,13 +131,21 @@ local function desenharPe(q: Peca, nome: string, tipo: string, fase: number)
 	p.CFrame = q.cf * cf(0, -original.Size.Y / 2 * (1 - k), 0) * onde -- encolhe até o chão
 end
 
-local function campo(q: Peca, e: any, agora: number)
+-- O campo melhorado rende mais com as mesmas plantas: cada uma passa a valer várias colheitas, e fica maior.
+local function campo(q: Peca, e: any, agora: number, nivel: number)
+	local pes = Numeros[e.t .. "Valores"][1] -- quantas o desenho tem
 	local prontos = 0
-	for i, quando in e.u do
+	for _, quando in e.u do
+		prontos += if quando == 0 then 1 else 0
+	end
+	for i = 1, pes do
+		-- a colheita mais adiantada das que esta planta representa
+		local quando = math.huge
+		for j = (i - 1) * #e.u // pes + 1, i * #e.u // pes do
+			quando = math.min(quando, e.u[j])
+		end
 		local fase = 0
-		if quando == 0 then
-			prontos += 1
-		else
+		if quando > 0 then
 			local idade = 1 - (quando - agora) / Numeros.segundosCrescer
 			for f, muda in MUDAS[e.t] do
 				if idade >= muda[1] or f == 1 then
@@ -143,11 +153,12 @@ local function campo(q: Peca, e: any, agora: number)
 				end
 			end
 		end
-		if q.visto[i] ~= fase then
-			q.visto[i] = fase
+		local visto = nivel * 10 + fase
+		if q.visto[i] ~= visto then
+			q.visto[i] = visto
 			-- cada colheita de trigo são dois pés
 			for j = 1, if e.t == "trigo" then 2 else 1 do
-				desenharPe(q, PLANTA[e.t] .. (if e.t == "trigo" then (i - 1) * 2 + j else i), e.t, fase)
+				desenharPe(q, PLANTA[e.t] .. (if e.t == "trigo" then (i - 1) * 2 + j else i), e.t, fase, nivel)
 			end
 		end
 	end
@@ -357,7 +368,7 @@ local function atualizar(l: Lote, e: any, agora: number)
 	local montagem
 	for uid, q in l.pecas do
 		if e["f" .. uid] then
-			campo(q, e["f" .. uid], agora)
+			campo(q, e["f" .. uid], agora, Progresso.nivel(k.niv, e["f" .. uid].t))
 		elseif e["p" .. uid] then
 			pastar(l, q, e["p" .. uid], agora, vivos)
 		elseif MAQUINA[q.id] then
@@ -418,46 +429,10 @@ end
 
 ------------------------------------------------------------------ o que cada um leva nas costas
 
--- quanto cada item sobe na pilha, e quanto inclina para quem olha de trás ver a face
-local PASSO = { trigo = 0.5, milho = 0.55, farinha = 0.7, carne = 0.5, lanche = 1 }
-local INCLINA = { carne = 35 }
-
 local function costas(jogador: Player)
-	local boneco = jogador.Character
-	local tronco = boneco and (boneco:FindFirstChild("UpperTorso") or boneco:FindFirstChild("Torso"))
-	if not boneco or not tronco then
-		return
+	if jogador.Character then
+		Carga.por(jogador.Character, jogador:GetAttribute("Item") or "", jogador:GetAttribute("Quantidade") or 0)
 	end
-	local item, n = jogador:GetAttribute("Item") or "", jogador:GetAttribute("Quantidade") or 0
-	local antiga = boneco:FindFirstChild("Pile")
-	local chave = item .. n
-	if (antiga and antiga:GetAttribute("O")) == chave or (not antiga and n == 0) then
-		return
-	end
-	if antiga then
-		antiga:Destroy()
-	end
-	local molde = Itens:FindFirstChild(item)
-	if n == 0 or not molde then
-		return
-	end
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Pile"
-	pasta:SetAttribute("O", chave)
-	for i = 1, n do
-		local m = molde:Clone()
-		m:ScaleTo(molde:GetAttribute("Largura") / molde.PrimaryPart.Size.X)
-		m:PivotTo((tronco :: BasePart).CFrame * cf(0, -0.875 + PASSO[item] * (i - 0.5), 1.15) * CFrame.Angles(math.rad(INCLINA[item] or 0), 0, 0))
-		for _, p in partes(m) do
-			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
-			local solda = Instance.new("WeldConstraint")
-			solda.Part0, solda.Part1 = tronco :: BasePart, p
-			solda.Parent = p
-			p.Anchored = false
-		end
-		m.Parent = pasta
-	end
-	pasta.Parent = boneco
 end
 
 ------------------------------------------------------------------ o relógio

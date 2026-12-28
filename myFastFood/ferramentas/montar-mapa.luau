@@ -602,17 +602,17 @@ local RS = jogo:GetService("ReplicatedStorage")
 Moldes.montar(P.pasta(RS, "Moldes"), Catalogo, Numeros, texto)
 Itens(P.pasta(RS, "Itens"))
 local comp, cliente = P.pasta(RS, "Compartilhado"), P.pasta(RS, "Cliente")
-for _, nome in { "Mapa", "Numeros", "Textos", "Catalogo", "Planta", "Caminho", "Tarefas", "Relogio" } do
+for _, nome in { "Mapa", "Numeros", "Textos", "Catalogo", "Planta", "Caminho", "Tarefas", "Relogio", "Progresso" } do
 	codigo(comp, `ReplicatedStorage/Compartilhado/{nome}.luau`, nome, "ModuleScript")
 end
-for _, nome in { "Ui", "Ceu", "Construir", "Canal", "Sons", "Ferramentas", "Gestos", "Trabalho" } do
+for _, nome in { "Ui", "Ceu", "Construir", "Canal", "Sons", "Ferramentas", "Gestos", "Trabalho", "Carga", "Painel" } do
 	codigo(cliente, `ReplicatedStorage/Cliente/{nome}.luau`, nome, "ModuleScript")
 end
 for _, nome in { "Cenario", "Jogo", "Gente", "Producao" } do
 	codigo(cliente, `ReplicatedStorage/Cliente/{nome}.client.luau`, nome, "Script", "Client")
 end
 local servidor = P.pasta(jogo:GetService("ServerScriptService"), "Servidor")
-for _, nome in { "Obra", "Salao", "Cozinha", "Figurantes" } do
+for _, nome in { "Obra", "Salao", "Cozinha", "Equipe", "Figurantes", "Salvo", "Perfil" } do
 	codigo(servidor, `ServerScriptService/Servidor/{nome}.luau`, nome, "ModuleScript")
 end
 for _, nome in { "Barreiras", "Lotes" } do

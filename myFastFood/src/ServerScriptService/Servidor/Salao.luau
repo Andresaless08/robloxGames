@@ -1,5 +1,5 @@
 -- O salão de um restaurante: grupos chegam pela estrada, sentam, pedem, comem, pagam e vão embora;
--- o garçom (ou o jogador) leva os hambúrgueres do balcão e limpa as mesas. Ninguém desiste por demora:
+-- o garçom (se foi contratado) ou o jogador leva os hambúrgueres do balcão e limpa as mesas. Ninguém desiste por demora:
 -- a espera muda o humor (feliz, triste, furioso), e o humor muda quanta fama o cliente dá. O pagamento
 -- é sempre inteiro. Aqui só se decide. Quem desenha é cada aparelho (Cliente/Gente), a partir das
 -- "cenas": por onde a pessoa anda, desde quando, e o que faz ao chegar.
@@ -10,9 +10,11 @@ local Caminho = require(Compartilhado:WaitForChild("Caminho"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
+local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 
 local VEL_CLIENTE, VEL_GARCOM = 10, 12 -- studs por segundo (o jogador anda a 16)
 local FECHADO = 20 -- segundos até quem está esperando ir embora de um restaurante que não tem como servir
+local VEL_MAXIMA = 22
 local COMER, PEGAR, SERVIR, LIMPAR = 18, 0.6, 0.8, 2.5
 local GRUPOS_NA_FILA = 2
 local FRENTE = -Mapa.LOTE / 2
@@ -40,8 +42,9 @@ export type Cena = {
 }
 
 -- `mundo`: emitir(uid, cena ou nil), pagar(valor, x, z, xp de fama), sorteio() de 0 a 1, boneco(usados),
--- e os hambúrgueres do balcão: lanches() quantos há, pegar(n) devolve quantos deu, devolver(n)
-function Salao.novo(planta: Planta.Dados, presos: { string }, fama: number, agora: number, mundo: any)
+-- e os hambúrgueres do balcão: lanches() quantos há, pegar(n) devolve quantos deu, devolver(n).
+-- `nivel` = o do garçom, ou nil se ninguém foi contratado
+function Salao.novo(planta: Planta.Dados, presos: { string }, fama: number, agora: number, mundo: any, nivel: number?)
 	local self = setmetatable({
 		planta = planta,
 		fama = fama,
@@ -58,7 +61,9 @@ function Salao.novo(planta: Planta.Dados, presos: { string }, fama: number, agor
 		semLugar = 0, -- passaram direto: a fila da calçada estava cheia
 	}, Salao)
 	self:_medir(presos)
-	self:_porGarcom(agora)
+	if nivel then
+		self:contratar(nivel, agora)
+	end
 	return self
 end
 
@@ -497,7 +502,7 @@ end
 
 -- Fama 0.1 a 0.9 = 1, 1.0 a 1.9 = 2, e assim até 5.
 function Salao:_fase(): number
-	return math.clamp(math.floor(self.fama + 1e-6) + 1, 1, 5)
+	return Progresso.fase(self.fama)
 end
 
 function Salao:valor(): number
@@ -505,6 +510,16 @@ function Salao:valor(): number
 end
 
 ------------------------------------------------------------------ garçom
+
+-- Chega (ou sobe de nível). Mais nível: mais rápido e mais hambúrgueres na bandeja.
+function Salao:contratar(nivel: number, agora: number)
+	self.nivel = nivel
+	if self.garcom then
+		self.garcom.vel = math.min(VEL_MAXIMA, VEL_GARCOM * Progresso.rapidez(nivel))
+	else
+		self:_porGarcom(agora)
+	end
+end
 
 function Salao:_porGarcom(agora: number)
 	-- começa ao lado do balcão; sem ele, na entrada
@@ -517,9 +532,9 @@ function Salao:_porGarcom(agora: number)
 	elseif px then
 		x, z = px, pz
 	end
-	local w = self.garcom or { uid = "g", v = "garcom", vel = VEL_GARCOM }
+	local w = self.garcom or { uid = "g", v = "garcom", vel = math.min(VEL_MAXIMA, VEL_GARCOM * Progresso.rapidez(self.nivel)) }
 	self.garcom = w
-	w.cena = { v = "garcom", p = { { x or 0, z or FRENTE - 3 } }, t = agora, vel = VEL_GARCOM }
+	w.cena = { v = "garcom", p = { { x or 0, z or FRENTE - 3 } }, t = agora, vel = w.vel }
 	w.chega, w.ate, w.depois, w.casa = nil, nil, nil, self.entrega
 	self:_largar()
 	self.pessoas[w.uid] = w
@@ -559,7 +574,7 @@ end
 
 function Salao:_garcomFaz(oque: string, tempo: number, agora: number, depois)
 	self:_mudar(self.garcom, { faz = oque })
-	self.garcom.ate, self.garcom.depois = agora + tempo, depois
+	self.garcom.ate, self.garcom.depois = agora + tempo / Progresso.rapidez(self.nivel), depois
 end
 
 -- Quem do grupo ainda espera o hambúrguer.
@@ -594,26 +609,49 @@ function Salao:_entregar(grupo, n: number, agora: number): number
 	return servidos
 end
 
+-- O próximo grupo que espera o hambúrguer e tem caminho até a mesa.
+function Salao:_esperando()
+	for _, grupo in self.grupos do
+		if grupo.estado == "pedindo" and not self.semCaminho[grupo.mesa] and #self:_pedidos(grupo) > 0 then
+			return grupo
+		end
+	end
+	return nil
+end
+
+-- Leva o que está na bandeja até a mesa; se sobrar, segue para a próxima que espera.
+function Salao:_levar(grupo, agora: number): boolean
+	local w = self.garcom
+	return self:_garcomVai(grupo.mesa, w.mao, agora, function(t1)
+		self:_garcomFaz("serve", SERVIR, t1, function(t2)
+			w.mao -= self:_entregar(grupo, w.mao, t2)
+			local outro = if w.mao > 0 then self:_esperando() else nil
+			if not outro or not self:_levar(outro, t2) then
+				self:_largar()
+				self:_mudar(w, {}, { "leva", "faz" })
+			end
+		end)
+	end)
+end
+
+-- Pega no balcão o bastante para todos os que esperam, até onde cabe, começando por este grupo.
 function Salao:_servir(grupo, agora: number): boolean
 	local w = self.garcom
 	return self:_garcomVai(self.entrega, 0, agora, function(t1)
 		self:_garcomFaz("pega", PEGAR, t1, function(t2)
-			local faltam = if grupo.estado == "pedindo" then #self:_pedidos(grupo) else 0
-			if faltam == 0 then
+			local faltam = 0
+			for _, g in self.grupos do
+				faltam += if g.estado == "pedindo" and not self.semCaminho[g.mesa] then #self:_pedidos(g) else 0
+			end
+			local primeiro = if grupo.estado == "pedindo" and #self:_pedidos(grupo) > 0 then grupo else self:_esperando()
+			if not primeiro then
 				return
 			end
-			w.mao = self.mundo.pegar(math.min(faltam, Numeros.funcCarrega[1]))
+			w.mao = self.mundo.pegar(math.min(faltam, Progresso.carga(self.nivel)))
 			if w.mao == 0 then
 				return -- alguém pegou antes
 			end
-			local foi = self:_garcomVai(grupo.mesa, w.mao, t2, function(t3)
-				self:_garcomFaz("serve", SERVIR, t3, function(t4)
-					w.mao -= self:_entregar(grupo, w.mao, t4)
-					self:_largar()
-					self:_mudar(w, {}, { "leva", "faz" })
-				end)
-			end)
-			if not foi then
+			if not self:_levar(primeiro, t2) then
 				self:_largar()
 			end
 		end)
@@ -651,6 +689,22 @@ function Salao:mesasAgora(): { [string]: number }
 	return lista
 end
 
+-- Quem já come e ainda não pagou: dinheiro e fama que entram no salvamento se o dono sair agora.
+function Salao:aReceber(): (number, number)
+	local n, xp = 0, 0
+	for _, grupo in self.grupos do
+		if grupo.estado ~= "saindo" then
+			for _, p in grupo.pessoas do
+				if p.come then
+					n += 1
+					xp += self:xp(p.humor)
+				end
+			end
+		end
+	end
+	return n * self:valor(), xp
+end
+
 function Salao:_garcomAge(agora: number)
 	local w = self.garcom
 	if w.chega or (w.descansa and agora < w.descansa) then
@@ -671,13 +725,10 @@ function Salao:_garcomAge(agora: number)
 		end
 	end
 	if self.entrega and self.mundo.lanches() > 0 then
-		for _, grupo in self.grupos do
-			if grupo.estado == "pedindo" and not self.semCaminho[grupo.mesa] and #self:_pedidos(grupo) > 0 then
-				if self:_servir(grupo, agora) then
-					w.casa = nil
-					return
-				end
-			end
+		local grupo = self:_esperando()
+		if grupo and self:_servir(grupo, agora) then
+			w.casa = nil
+			return
 		end
 	end
 	for _, mesa in self.mesas do
@@ -731,7 +782,9 @@ function Salao:passo(agora: number)
 	for _, grupo in table.clone(self.grupos) do
 		self:_cuidar(grupo, agora)
 	end
-	self:_garcomAge(agora)
+	if self.garcom then
+		self:_garcomAge(agora)
+	end
 	if agora >= self.chegada then
 		-- clientes por minuto conforme a fama; cada grupo tem 2,5 em média
 		local porMinuto = Numeros.chegamComeco + (Numeros.chegamMaximo - Numeros.chegamComeco) * (self.fama - Numeros.famaInicial) / (5 - Numeros.famaInicial)
@@ -771,6 +824,9 @@ function Salao:mudou(presos: { string }, agora: number)
 	end
 	-- o garçom estava indo para um móvel que saiu do lugar, ou ficou debaixo de um novo
 	local w = self.garcom
+	if not w then
+		return
+	end
 	local x, z = self:_onde(w, agora)
 	local c = Caminho.celula(x, z)
 	if (w.chega and w.cena.olhar and not self:_temObjetoEm(w.cena.olhar)) then

@@ -1,5 +1,5 @@
--- A tela do jogador: dinheiro, relógio, o que leva na mão, botão Construir, barra de construção, avisos, e o
--- telhado que some.
+-- A tela do jogador: fama, dinheiro, relógio, o que leva na mão, botões da esquerda, barra de construção, avisos,
+-- e o telhado que some.
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,14 +7,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Catalogo = require(Compartilhado:WaitForChild("Catalogo"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
+local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 local Textos = require(Compartilhado:WaitForChild("Textos"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Construir = require(script.Parent:WaitForChild("Construir"))
+local Painel = require(script.Parent:WaitForChild("Painel"))
 local Sons = require(script.Parent:WaitForChild("Sons"))
 local Trabalho = require(script.Parent:WaitForChild("Trabalho"))
 local Ceu = require(script.Parent:WaitForChild("Ceu"))
 local Relogio = require(Compartilhado:WaitForChild("Relogio"))
-local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Moldes = ReplicatedStorage:WaitForChild("Moldes")
 
 local jogador = Players.LocalPlayer
@@ -24,7 +25,7 @@ local function t(codigo: string, valores: any?): string
 end
 local COR = Ui.COR
 
-local tela = Ui.criar("ScreenGui", { Name = "Game", ResetOnSpawn = false, DisplayOrder = 5 }, jogador:WaitForChild("PlayerGui"))
+local tela = Ui.criar("ScreenGui", { Name = "Game", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, jogador:WaitForChild("PlayerGui"))
 local estado: any = nil
 local aba = "walls"
 
@@ -34,10 +35,19 @@ local carteira = Ui.vidro({ Name = "Money", AnchorPoint = Vector2.new(0.5, 0), P
 local moeda = Ui.icone("moeda", { Size = UDim2.new(0, 34, 0, 34), Position = UDim2.new(0, 8, 0.5, -17) }, carteira)
 local valor = Ui.texto({ Position = UDim2.new(0, 48, 0.12, 0), Size = UDim2.new(1, -60, 0.76, 0), TextXAlignment = Enum.TextXAlignment.Left }, carteira)
 
+-- fama, do outro lado: a estrela, o número, e quanto falta para o próximo 0.1
+local fichaFama = Ui.vidro({ Name = "Fame", AnchorPoint = Vector2.new(1, 0) }, tela)
+Ui.icone("estrela", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0, 9, 0.5, -15) }, fichaFama)
+local valorFama = Ui.texto({ Position = UDim2.new(0, 46, 0.1, 0), Size = UDim2.new(1, -56, 0.56, 0) }, fichaFama)
+local trilhoFama = Ui.criar("Frame", { Position = UDim2.new(0, 48, 0.72, 0), Size = UDim2.new(1, -60, 0.14, 0), BackgroundColor3 = COR.linha, BorderSizePixel = 0 }, fichaFama)
+Ui.canto(trilhoFama, 6)
+local barraFama = Ui.criar("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.laranja, BorderSizePixel = 0 }, trilhoFama)
+Ui.canto(barraFama, 6)
+
 -- relógio do dia, ao lado do dinheiro
 local relogio = Ui.vidro({ Name = "Clock" }, tela)
 local lugarDoAstro = { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(0, 10, 0.5, -14) }
-local sol, lua = Ui.sol(lugarDoAstro, relogio), Ui.lua(lugarDoAstro, relogio)
+local sol, lua = Ui.icone("sol", lugarDoAstro, relogio), Ui.icone("lua", lugarDoAstro, relogio)
 local horas = Ui.texto({ Position = UDim2.new(0, 44, 0.16, 0), Size = UDim2.new(1, -54, 0.68, 0) }, relogio)
 local function acertarRelogio()
 	local hora = Ceu.hora()
@@ -67,10 +77,11 @@ local textoDica = Ui.texto({ Position = UDim2.fromScale(0.04, 0.15), Size = UDim
 local recado = Ui.vidro({ Name = "Toast", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), BackgroundColor3 = COR.perigo, Visible = false }, tela)
 local textoRecado = Ui.texto({ Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7) }, recado)
 local vez = 0
-local function avisar(codigo: string, valores: any?)
+local function mostrarRecado(codigo: string, valores: any?, cor: Color3)
 	vez += 1
 	local minha = vez
 	textoRecado.Text = t(codigo, valores)
+	recado.BackgroundColor3 = cor
 	recado.Visible = true
 	task.delay(2.2, function()
 		if vez == minha then
@@ -79,10 +90,47 @@ local function avisar(codigo: string, valores: any?)
 	end)
 end
 
-local abrir = Ui.botao({ Name = "Build", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Visible = false }, t("hud.build"), COR.verdeAgua, tela)
-abrir.Activated:Connect(function()
-	Construir.ligar(true)
-end)
+local function avisar(codigo: string, valores: any?)
+	mostrarRecado(codigo, valores, COR.perigo)
+end
+
+-- Subiu a fama ou uma skill: diz o que mudou.
+local function novidades(antes: any, novo: any)
+	if novo.passo > antes.passo then
+		local fama = Progresso.fama(novo.passo)
+		local n, codigo, valores = string.format("%.1f", fama), "news.fame", {} :: any
+		if Catalogo.limite("table", fama) ~= Catalogo.limite("table", Progresso.fama(antes.passo)) then
+			codigo, valores.m = "news.tables", Catalogo.limite("table", fama)
+		end
+		for _, item in Catalogo.ITENS do
+			if item.fama and Progresso.liberou(fama, item.fama) and not Progresso.liberou(Progresso.fama(antes.passo), item.fama) then
+				codigo, valores.item = "news.item", t("item." .. item.id)
+			end
+		end
+		valores.n = n
+		mostrarRecado(codigo, valores, COR.verdeAgua)
+		Sons.tocar(tela, "comprarVaca")
+	end
+	for _, s in { { "forca", "news.strength" }, { "agilidade", "news.agility" } } do
+		local nivel = Progresso.skill(novo[s[1]])
+		if nivel > Progresso.skill(antes[s[1]]) then
+			mostrarRecado(s[2], { n = nivel }, COR.verdeAgua)
+			Sons.tocar(tela, "comprarVaca")
+		end
+	end
+end
+
+local menu = Ui.criar("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.42, 0), Visible = false }, tela)
+Ui.criar("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
+local botoesMenu = {}
+for i, q in {
+	{ "build", COR.verdeAgua, function() Construir.ligar(true) end },
+	{ "upgrades", COR.cartao, function() Painel.abrir("upgrades") end },
+	{ "team", COR.cartao, function() Painel.abrir("team") end },
+} do
+	botoesMenu[i] = Ui.botao({ Name = q[1], LayoutOrder = i }, t("hud." .. q[1]), q[2], menu)
+	botoesMenu[i].Activated:Connect(q[3])
+end
 
 ------------------------------------------------------------------ barra de construção
 
@@ -140,12 +188,20 @@ local function precoDoCartao(id: string): (string, Color3, boolean)
 	if tem > 0 then
 		return t("build.owned", { n = tem }), COR.laranja, true
 	end
+	local item = Catalogo.porId[id]
+	if not Progresso.liberou(estado.fama, item.fama) then
+		return t("build.fame", { n = string.format("%.1f", item.fama or 0) }), COR.fraco, false
+	end
 	local limite = Catalogo.limite(id, estado.fama)
 	if limite and Planta.contar(estado.planta, id) >= limite then
 		return t("build.max"), COR.fraco, false
 	end
 	local preco = Catalogo.preco(id, estado.comprados[id] or 0)
-	return if preco == 0 then t("build.free") else Ui.dinheiro(preco), if estado.dinheiro >= preco then COR.verde else COR.perigo, estado.dinheiro >= preco
+	local texto = if preco == 0 then t("build.free") else Ui.dinheiro(preco)
+	if item.bonus then
+		texto ..= "  " .. t("build.bonus", { n = item.bonus })
+	end
+	return texto, if estado.dinheiro >= preco then COR.verde else COR.perigo, estado.dinheiro >= preco
 end
 
 ------------------------------------------------------------------ redesenhar
@@ -155,10 +211,16 @@ local function medidas()
 	carteira.Size = UDim2.fromOffset(math.floor(190 * e), math.max(40, math.floor(48 * e)))
 	relogio.Position = UDim2.new(0.5, math.floor(95 * e) + 8, 0, 8)
 	relogio.Size = UDim2.fromOffset(math.max(124, math.floor(152 * e)), carteira.Size.Y.Offset)
+	fichaFama.Position = UDim2.new(0.5, -math.floor(95 * e) - 8, 0, 8)
+	fichaFama.Size = relogio.Size
 	dica.Position = UDim2.new(0.5, 0, 0, math.max(40, math.floor(48 * e)) + 16)
 	dica.Size = UDim2.fromOffset(math.floor(520 * e), math.floor(48 * e))
 	recado.Size = UDim2.fromOffset(math.floor(460 * e), math.floor(56 * e))
-	abrir.Size = UDim2.fromOffset(Ui.dedo(130), Ui.dedo(64))
+	menu.Size = UDim2.fromOffset(Ui.dedo(138), 3 * (Ui.dedo(58) + 8))
+	for _, b in botoesMenu do
+		b.Size = UDim2.new(1, 0, 0, Ui.dedo(58))
+	end
+	Painel.medidas()
 	naMao.Size = UDim2.fromOffset(Ui.dedo(56) * 3, Ui.dedo(56))
 	naMao.Position = UDim2.new(0.5, 0, 1, -10)
 	local alturaAba, cartao = Ui.dedo(44), math.floor(112 * e)
@@ -179,6 +241,9 @@ local function medidas()
 		b.Size = UDim2.new(1, 0, 0, Ui.dedo(48))
 	end
 end
+local remotos = ReplicatedStorage:WaitForChild("Remotos")
+local pedir = remotos:WaitForChild("Pedir") :: RemoteFunction
+Painel.iniciar(tela, pedir, t)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(medidas)
 medidas()
 
@@ -188,18 +253,23 @@ local function redesenhar()
 	end
 	local ligado = Construir.ativo and estado.lote ~= nil
 	valor.Text = Ui.dinheiro(estado.dinheiro)
-	abrir.Visible = estado.lote ~= nil and not ligado
+	valorFama.Text = string.format("%.1f", estado.fama)
+	local pede = Progresso.pedeFama(estado.passo)
+	barraFama.Size = UDim2.fromScale(if pede then math.clamp(estado.xpFama / pede, 0, 1) else 1, 1)
+	menu.Visible = estado.lote ~= nil and not ligado and not Painel.aberto
 	barra.Visible, coluna.Visible = ligado, ligado
 	Trabalho.pausado = ligado
 	local item, n = jogador:GetAttribute("Item") or "", jogador:GetAttribute("Quantidade") or 0
-	naMao.Visible = n > 0 and not ligado
-	quantos.Text = `{n}/{Numeros.jogCarregaInicial}`
+	naMao.Visible = n > 0 and not ligado and not Painel.aberto
+	quantos.Text = `{n}/{Progresso.carrega(estado.forca)}`
 	for outro, d in desenhos do
 		d.Visible = outro == item
 	end
 
 	local presos = if estado.lote then #estado.presos else 0
-	local codigo = if not estado.lote
+	local codigo = if not estado.pronto
+		then "save.loading"
+		elseif not estado.lote
 		then "hud.claim_hint"
 		elseif ligado and Construir.modo == "mover" and not Construir.movendo then "build.pick"
 		elseif ligado and Construir.modo == "tirar" then "build.pick_remove"
@@ -207,7 +277,7 @@ local function redesenhar()
 		elseif estado.dica then estado.dica[1]
 		elseif not ligado then Trabalho.dica
 		else nil
-	dica.Visible = codigo ~= nil
+	dica.Visible = codigo ~= nil and not Painel.aberto
 	if codigo then
 		local falta = estado.dica and estado.dica[2]
 		textoDica.Text = t(codigo, { n = presos, item = if falta then t("item." .. falta) else "" })
@@ -243,6 +313,8 @@ Construir.aoMudar = redesenhar
 Construir.aoErrar = avisar
 Trabalho.aoMudar = redesenhar
 Trabalho.aoErrar = avisar
+Painel.aoMudar = redesenhar
+Painel.aoErrar = avisar
 
 -- o som de colocar alguma coisa: pá para campo, martelo para curral, madeira para o resto
 local function somDeColocar(antes: any, novo: any)
@@ -290,21 +362,27 @@ end
 
 ------------------------------------------------------------------ ligar ao servidor
 
-local remotos = ReplicatedStorage:WaitForChild("Remotos")
-local pedir = remotos:WaitForChild("Pedir") :: RemoteFunction
 Construir.iniciar(pedir)
 Trabalho.iniciar(pedir, t)
 ;(remotos:WaitForChild("Estado") :: RemoteEvent).OnClientEvent:Connect(function(novo)
-	if not novo.planta and estado then
+	if not novo.tudo and estado then
 		-- só uma parte mudou (um cliente pagou)
+		local antes = table.clone(estado)
 		for nome, valorNovo in novo do
 			estado[nome] = valorNovo
 		end
+		estado.fama = Progresso.fama(estado.passo)
+		if estado.pronto then
+			novidades(antes, estado)
+		end
 		redesenhar()
+		Painel.atualizar(estado)
 		return
 	end
 	somDeColocar(estado, novo)
+	novo.fama = Progresso.fama(novo.passo)
 	estado = novo
+	Painel.atualizar(novo)
 	Construir.atualizar(novo)
 	Trabalho.atualizar(novo)
 	redesenhar()

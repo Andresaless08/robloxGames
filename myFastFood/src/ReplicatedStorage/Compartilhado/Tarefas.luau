@@ -2,11 +2,13 @@
 -- Servidor (para conferir) e aparelho (para mostrar o botão) usam a mesma regra. Só contas.
 --
 -- `e` é a cozinha de um lote (quem muda é Servidor/Cozinha):
---   k         contadores e máquinas          m         mesas: [uid] = quantos esperam, ou -1 se está suja
+--   k         contadores e máquinas (niv = níveis das melhorias; equipe = nível do funcionário de cada área)
+--   m         mesas: [uid] = quantos esperam, ou -1 se está suja
 --   f<uid>    campo: t = tipo; u = para cada pé, 0 se está pronto ou a hora em que fica
 --   p<uid>    curral: milho no cocho; bois = { k = lugar, comeu = milhos, ate = fim do milho de agora }
 --   v<número> boi andando até o frigorífico: p, t, vel (como as cenas do salão)
 local Numeros = require(script.Parent:WaitForChild("Numeros"))
+local Progresso = require(script.Parent:WaitForChild("Progresso"))
 
 local Tarefas = {}
 
@@ -48,6 +50,20 @@ function Tarefas.prontos(campo): number
 	return n
 end
 
+-- quantos clientes esperam na mesa; uma mesa com gente esperando; uma mesa suja
+function Tarefas.esperam(e): (number, string?, string?)
+	local total, mesa, suja = 0, nil, nil
+	for uid, n in e.m do
+		if n > 0 then
+			total += n
+			mesa = mesa or uid
+		elseif n == -1 then
+			suja = suja or uid
+		end
+	end
+	return total, mesa, suja
+end
+
 -- A tarefa neste lugar, ou nil se não há nada a fazer. `id` é o do Catalogo, ou "dock".
 function Tarefas.qual(e, id: string, uid: string, mao: Mao, cabe: number): string?
 	local k, item = e.k, mao.item
@@ -77,7 +93,7 @@ function Tarefas.qual(e, id: string, uid: string, mao: Mao, cabe: number): strin
 		elseif item == "milho" then
 			return if curral.milho < Tarefas.COCHO then "por_milho" else nil
 		end
-		return if #curral.bois < Numeros.boisValores[1] then "comprar_bezerro" else nil
+		return if #curral.bois < Progresso.valor(k.niv, "bois") then "comprar_bezerro" else nil
 	elseif id == "dock" then
 		return if k.doca > 0 and espaco("carne") then "pegar_carne" else nil
 	elseif id == "grinder" then
@@ -85,6 +101,14 @@ function Tarefas.qual(e, id: string, uid: string, mao: Mao, cabe: number): strin
 	elseif id == "fryer" then
 		return if k.moida > 0 and k.tem.fridge and k.frita == 0 then "fritar" else nil
 	elseif id == "assembly" then
+		-- sem nenhum balcão, os prontos ficam aqui mesmo
+		if #k.balcoes == 0 then
+			if item == "lanche" then
+				return "devolver_lanche"
+			elseif item == nil and k.lanches > 0 and Tarefas.esperam(e) > 0 then
+				return "pegar_lanche"
+			end
+		end
 		return if k.pao > 0 and k.fritas > 0 then "montar" else nil
 	elseif id == "counter" then
 		if item == "lanche" then
@@ -102,14 +126,10 @@ function Tarefas.qual(e, id: string, uid: string, mao: Mao, cabe: number): strin
 end
 
 -- O próximo passo de quem está sem saber o que fazer: código do texto, e o lugar (id e, às vezes, uid).
+-- O que já tem funcionário não vira dica (ajudar continua valendo).
 function Tarefas.guia(e, mao: Mao, dinheiro: number): (string?, string?, string?)
-	local k, esperam, mesa = e.k, 0, nil
-	for uid, n in e.m do
-		if n > 0 then
-			esperam += n
-			mesa = mesa or uid
-		end
-	end
+	local k = e.k
+	local esperam, mesa, suja = Tarefas.esperam(e)
 	local function campoPronto(tipo: string): string?
 		for chave, valor in e do
 			if string.sub(chave, 1, 1) == "f" and valor.t == tipo and Tarefas.prontos(valor) > 0 then
@@ -125,6 +145,9 @@ function Tarefas.guia(e, mao: Mao, dinheiro: number): (string?, string?, string?
 	elseif mao.item == "carne" then
 		return "guide.grinder", "grinder"
 	elseif mao.item == "lanche" then
+		if not mesa and suja and not k.equipe.salon then
+			return "guide.clean", "table", suja -- limpar não ocupa as mãos
+		end
 		return if mesa then "guide.serve" else nil, "table", mesa
 	elseif mao.item == "milho" then
 		local melhor, menor = nil, Tarefas.COCHO
@@ -135,7 +158,17 @@ function Tarefas.guia(e, mao: Mao, dinheiro: number): (string?, string?, string?
 		end
 		return if melhor then "guide.feed" else nil, "pen", melhor
 	end
-	if k.assado > 0 then
+	if not k.equipe.salon then -- ainda sem garçom: o jogador serve e limpa
+		local daParaMais = k.pao > 0 and k.fritas > 0
+		if mesa and k.lanches > 0 and (k.lanches >= math.min(esperam, Numeros.jogCarregaInicial) or not daParaMais) then
+			return "guide.take", if k.balcoes[1] then "counter" else "assembly", k.balcoes[1]
+		elseif suja then
+			return "guide.clean", "table", suja
+		end
+	end
+	if k.equipe.kitchen then
+		-- o cozinheiro cuida do forno, da fritadeira e da montagem
+	elseif k.assado > 0 then
 		return "guide.oven", "oven"
 	elseif k.lanches < math.max(3, esperam) then -- com o balcão cheio, sobra tempo para repor o estoque
 		if k.pao > 0 and k.fritas > 0 then
@@ -145,8 +178,10 @@ function Tarefas.guia(e, mao: Mao, dinheiro: number): (string?, string?, string?
 		end
 	end
 	if k.pao == 0 and k.assa == 0 then
-		if k.massa > 0 then
+		if k.massa > 0 and not k.equipe.kitchen then
 			return "guide.knead", "dough"
+		elseif k.equipe.field or k.massa > 0 then
+			-- o agricultor cuida do trigo e da farinha
 		elseif k.farinha > 0 then
 			return "guide.flour", "mill"
 		elseif k.trigo == 0 and k.moe == 0 then
@@ -158,7 +193,7 @@ function Tarefas.guia(e, mao: Mao, dinheiro: number): (string?, string?, string?
 	end
 	if k.fritas == 0 and k.frita == 0 and k.moida == 0 and k.cru == 0 then
 		if k.doca > 0 then
-			return "guide.beef", "dock"
+			return if k.equipe.cattle then nil else "guide.beef", "dock"
 		elseif k.frig > 0 then
 			return nil
 		end
@@ -175,7 +210,7 @@ function Tarefas.guia(e, mao: Mao, dinheiro: number): (string?, string?, string?
 		if bois == 0 then
 			local pode = k.gratis or dinheiro >= Numeros.precoBezerro
 			return if vazio and pode then "guide.calf" else nil, "pen", vazio
-		elseif comFome then
+		elseif comFome and not k.equipe.cattle then
 			local uid = campoPronto("milho")
 			return if uid then "guide.corn" else nil, "field_corn", uid
 		end

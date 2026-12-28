@@ -210,6 +210,44 @@ local FAZER = {
 			P.colisor(m, v3(1.9, 1.8, 1.9), CFrame.Angles(0, rad(90 * i), 0) * cf(0, 0.9, 3.4))
 		end
 	end,
+	trash_can = function(m)
+		P.empe(m, 1.7, 2.6, cf(0, 1.5, 0), C.verdeEscuro, M.Metal, "Body", true)
+		P.empe(m, 1.8, 0.2, cf(0, 0.2, 0), C.preto, M.Metal, "Rim")
+		P.empe(m, 1.84, 0.22, cf(0, 2.8, 0), C.inox, M.Metal, "Rim")
+		P.bola(m, 1.72, cf(0, 2.86, 0), C.verdeEscuro, M.Metal, "Lid")
+		P.bloco(m, v3(1, 0.55, 0.5), cf(0, 3.2, -0.62), C.preto, nil, "Mouth")
+		for i = -1, 1 do
+			P.bloco(m, v3(0.14, 2, 0.1), cf(i * 0.42, 1.5, -0.84 + math.abs(i) * 0.1), C.inox, M.Metal, "Stripe")
+		end
+	end,
+	sidewalk_sign = function(m)
+		for _, s in { -1, 1 } do -- cavalete: duas tábuas que se encontram em cima
+			local g = cf(0, 1.85, s * 0.42) * CFrame.Angles(rad(12 * -s), 0, 0)
+			P.bloco(m, v3(2.7, 3.7, 0.16), g, C.madeiraEscura, M.Wood, "Frame", true)
+			P.bloco(m, v3(2.3, 3, 0.1), g * cf(0, 0.1, s * 0.08), rgb(44, 58, 54), M.Slate, "Board")
+			local h = P.modelo(m, "Picture")
+			Predios.hamburguer(h, O, 0.2)
+			P.levar(h, g * cf(0, 0.25, s * 0.3) * CFrame.Angles(0, if s == 1 then rad(180) else 0, 0))
+			for i, cor in { C.laranja, C.creme } do
+				P.bloco(m, v3(1.9 - i * 0.4, 0.12, 0.06), g * cf(0, -0.6 - i * 0.32, s * 0.15), cor, nil, "Chalk")
+			end
+		end
+	end,
+	cash_register = function(m)
+		P.bloco(m, v3(2, 2.9, 1.8), cf(0, 1.45, 0), C.madeiraEscura, M.Wood, "Stand", true)
+		P.bloco(m, v3(2.05, 0.2, 2), cf(0, 3, 0), C.pedra, M.Marble, "Top")
+		P.bloco(m, v3(1.7, 0.45, 1.5), cf(0, 3.32, 0), C.telha, M.Metal, "Drawer")
+		P.bloco(m, v3(1.5, 0.12, 0.08), cf(0, 3.32, -0.78), C.latao, M.Metal, "Handle")
+		P.bloco(m, v3(1.6, 0.9, 0.7), cf(0, 3.95, 0.3), C.telha, M.Metal, "Body")
+		P.bloco(m, v3(1.5, 0.16, 0.9), cf(0, 3.68, -0.28) * CFrame.Angles(rad(-18), 0, 0), C.creme, nil, "Keys")
+		for x = -1, 1 do
+			for z = 0, 1 do
+				P.empe(m, 0.26, 0.14, cf(x * 0.42, 3.74 + z * 0.12, -0.48 + z * 0.36) * CFrame.Angles(rad(-18), 0, 0), if x == 1 then rgb(90, 214, 107) else C.inoxEscuro, nil, "Key")
+			end
+		end
+		P.bloco(m, v3(1.3, 0.55, 0.3), cf(0, 4.65, 0.3), C.preto, nil, "Display")
+		P.bloco(m, v3(1.1, 0.35, 0.05), cf(0, 4.65, 0.13), rgb(90, 214, 107), M.Neon, "Digits")
+	end,
 	floor_checker = function(m)
 		piso(m, C.creme, M.CeramicTiles)
 		for _, s in { -1, 1 } do

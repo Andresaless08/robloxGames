@@ -1,4 +1,4 @@
--- A aparência dos clientes e do garçom. Os clientes são avatares de amigos dos jogadores, sem nome;
+-- A aparência dos clientes e dos funcionários. Os clientes são avatares de amigos dos jogadores, sem nome;
 -- quem está jogando neste servidor nunca aparece. Faltando amigos, entram pessoas comuns.
 -- Os modelos ficam em ReplicatedStorage.People; cada aparelho copia dali (Cliente/Gente).
 local Players = game:GetService("Players")
@@ -122,6 +122,36 @@ local function prepararComuns()
 	vestir(g, "Head", v3(1.36, 0.42, 1.36), cf(0, 0.66, 0), verde) -- boné
 	vestir(g, "Head", v3(1.3, 0.1, 0.7), cf(0, 0.48, -0.95), verde)
 	guardar(g, "garcom")
+	-- os outros funcionários: o nome é a área em que trabalham (Progresso.AREAS)
+	local branco, palha, couro, jeans = rgb(246, 246, 242), rgb(226, 190, 112), rgb(112, 70, 42), rgb(62, 92, 140)
+	local liso = Enum.Material.SmoothPlastic
+	local c = pessoa(PELES[4], branco, rgb(70, 74, 80))
+	pentear(c, "curto", CABELOS[1], branco)
+	vestir(c, "UpperTorso", v3(1.7, 1.2, 0.12), cf(0, -0.1, -0.56), rgb(214, 82, 70)) -- avental vermelho
+	vestir(c, "LowerTorso", v3(1.7, 0.9, 0.12), cf(0, -0.25, -0.56), rgb(214, 82, 70))
+	vestir(c, "Head", v3(1.34, 0.5, 1.34), cf(0, 0.72, 0), branco, liso) -- chapéu de cozinheiro
+	vestir(c, "Head", v3(1.62, 0.6, 1.62), cf(0, 1.22, 0), branco, liso)
+	guardar(c, "kitchen")
+	local a = pessoa(PELES[1], rgb(120, 178, 96), jeans, 1.02)
+	pentear(a, "curto", CABELOS[3], palha)
+	vestir(a, "UpperTorso", v3(1.3, 1, 0.12), cf(0, -0.2, -0.56), jeans) -- jardineira
+	for _, x in { -0.5, 0.5 } do
+		vestir(a, "UpperTorso", v3(0.25, 0.9, 1.16), cf(x, 0.42, 0), jeans)
+	end
+	vestir(a, "Head", v3(2.5, 0.1, 2.5), cf(0, 0.6, 0), palha, liso) -- chapéu de palha
+	vestir(a, "Head", v3(1.4, 0.5, 1.4), cf(0, 0.85, 0), palha, liso)
+	vestir(a, "Head", v3(1.44, 0.16, 1.44), cf(0, 0.72, 0), rgb(214, 82, 70))
+	guardar(a, "field")
+	local q = pessoa(PELES[3], rgb(196, 84, 60), jeans, 1.04)
+	pentear(q, "curto", CABELOS[1], couro)
+	for _, x in { -0.62, 0.62 } do -- colete aberto
+		vestir(q, "UpperTorso", v3(0.72, 1.3, 1.18), cf(x, 0, 0), couro, liso)
+	end
+	vestir(q, "Head", v3(2.1, 0.12, 2.4), cf(0, 0.6, 0), couro, liso) -- chapéu de vaqueiro
+	vestir(q, "Head", v3(0.12, 0.35, 2.2), cf(-1.05, 0.74, 0), couro, liso)
+	vestir(q, "Head", v3(0.12, 0.35, 2.2), cf(1.05, 0.74, 0), couro, liso)
+	vestir(q, "Head", v3(1.3, 0.7, 1.4), cf(0, 0.95, 0), couro, liso)
+	guardar(q, "cattle")
 	for k, q in PESSOAS do
 		local ok, erro = pcall(function()
 			local m = pessoa(PELES[q[1]], q[2], q[3], q[6])

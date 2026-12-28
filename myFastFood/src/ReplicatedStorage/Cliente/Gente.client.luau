@@ -1,5 +1,5 @@
--- Desenha os clientes e o garçom de todos os lotes. O servidor só conta o que cada um faz
--- (as "cenas" de Servidor/Salao); aqui se cria o boneco, se anda com ele e se anima.
+-- Desenha os clientes e os funcionários de todos os lotes. O servidor só conta o que cada um faz
+-- (as "cenas" de Servidor/Salao e Servidor/Equipe); aqui se cria o boneco, se anda com ele e se anima.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -7,6 +7,7 @@ local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Caminho = require(Compartilhado:WaitForChild("Caminho"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Canal = require(script.Parent:WaitForChild("Canal"))
+local Carga = require(script.Parent:WaitForChild("Carga"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Moldes = ReplicatedStorage:WaitForChild("Moldes")
 local People = ReplicatedStorage:WaitForChild("People")
@@ -16,6 +17,7 @@ local LONGE, SOME = 130, 320 -- distância do lote à câmera: anima menos, depo
 local ANIMS = { AnimAndar = "rbxassetid://507777826", AnimParado = "rbxassetid://507766388", AnimSentar = "rbxassetid://2506281703" }
 local PASSADA = 7 -- studs por segundo da animação de andar em velocidade normal
 local ASSENTO, TAMPO = 2.125, 3.0 -- alturas da cadeira e da mesa
+local TRABALHA = { garcom = true, field = true, cattle = true, kitchen = true } -- usam as duas mãos
 local EMOJI = { calmo = "", fila = "⏳", feliz = "😋", furioso = "😡", triste = "😢" }
 
 local palco = Instance.new("Folder")
@@ -183,7 +185,7 @@ local function criarBoneco(l: Lote, p: any): boolean
 		end
 	end
 	p.direito = braco(p, "Right")
-	p.esquerdo = if p.cena.v == "garcom" then braco(p, "Left") else nil
+	p.esquerdo = if TRABALHA[p.cena.v] then braco(p, "Left") else nil
 	p.nasceu = os.clock()
 	transparencia(p, 1)
 	return true
@@ -442,6 +444,7 @@ local function atualizar(l: Lote, p: any, agora: number, dt: number)
 	if p.mudou then
 		p.mudou = false
 		balao(p)
+		Carga.por(p.modelo, if c.carga then c.carga[1] else "", if c.carga then c.carga[2] else 0)
 		local leva = c.leva or 0
 		if leva ~= (p.leva or 0) then
 			p.leva = leva

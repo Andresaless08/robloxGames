@@ -8,6 +8,7 @@ local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
+local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 local Tarefas = require(Compartilhado:WaitForChild("Tarefas"))
 local Canal = require(script.Parent:WaitForChild("Canal"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -67,6 +68,7 @@ local ALTO = { oven = 6.6, rack = 6.8, fridge = 7.9, mill = 8, pen = 5, table = 
 local function mirar(e: any, m: Tarefas.Mao)
 	local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
 	local melhor, menor, tarefa = nil, Tarefas.ALCANCE, nil
+	local cabe = Progresso.carrega(estado.forca)
 	if raiz and not fazendo then
 		local aqui = Mapa.noLote(estado.lote, (raiz :: BasePart).Position)
 		local function tentar(uid: string)
@@ -78,7 +80,7 @@ local function mirar(e: any, m: Tarefas.Mao)
 			-- e o lugar da seta, mais ainda
 			longe -= if uid == daSeta and longe < Tarefas.ALCANCE then 4 else 0
 			if longe < menor then
-				local t = Tarefas.qual(e, id, uid, m, Numeros.jogCarregaInicial)
+				local t = Tarefas.qual(e, id, uid, m, cabe)
 				if t then
 					melhor, menor, tarefa = uid, longe, t
 				end
@@ -98,7 +100,8 @@ local function mirar(e: any, m: Tarefas.Mao)
 			ondeBotao.WorldPosition = Mapa.lote(estado.lote) * Vector3.new(x, 3.6, z)
 			local gratis = tarefa == "comprar_bezerro" and e.k.gratis
 			botao.ActionText = traduzir(if gratis then "job.bezerro_gratis" else "job." .. tarefa, { n = Numeros.precoBezerro })
-			botao.ObjectText = traduzir("item." .. id)
+			local nome, chave = traduzir("item." .. id), Progresso.doItem[id]
+			botao.ObjectText = if chave then traduzir("job.level", { item = nome, n = Progresso.nivel(estado.niveis, chave) }) else nome
 		end
 	end
 	alvo = melhor
@@ -145,6 +148,8 @@ local function numeros(e: any, id: string, uid: string): ({ { any } }, boolean)
 		return { { "carne", k.moida } }, true
 	elseif id == "fryer" then
 		return { { "carne", k.frita } }, false
+	elseif id == "assembly" and #k.balcoes == 0 then
+		return { { "pao", k.pao }, { "carne", k.fritas }, { "hamburguer", k.lanches } }, true
 	elseif id == "assembly" then
 		return { { "pao", k.pao }, { "carne", k.fritas } }, true
 	elseif id == "counter" and k.balcoes[1] == uid then

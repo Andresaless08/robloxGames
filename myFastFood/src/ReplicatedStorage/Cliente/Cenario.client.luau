@@ -1,9 +1,11 @@
--- O que é só visual e roda em cada aparelho: placas no idioma do jogador, dia e noite, e as pás do moinho.
+-- O que é só visual e roda em cada aparelho: a fama em cima de cada restaurante, placas no idioma do jogador, dia e noite, e as pás do moinho.
 local CollectionService = game:GetService("CollectionService")
 local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Mapa = require(ReplicatedStorage:WaitForChild("Compartilhado"):WaitForChild("Mapa"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 local Textos = require(ReplicatedStorage:WaitForChild("Compartilhado"):WaitForChild("Textos"))
 
 require(script.Parent:WaitForChild("Ceu")).iniciar()
@@ -35,6 +37,26 @@ for _, d in workspace:GetDescendants() do
 	cuidar(d)
 end
 workspace.DescendantAdded:Connect(cuidar)
+
+-- a estrela e a fama em cima de cada restaurante com dono
+for n = 1, Mapa.LOTES do
+	local lote = workspace:WaitForChild("Map"):WaitForChild("Lot" .. n)
+	local onde = Instance.new("Attachment")
+	onde.Name = "FameSpot"
+	onde.Parent = workspace.Terrain
+	onde.WorldPosition = Mapa.lote(n) * Vector3.new(0, 25, -48)
+	local gui = Ui.criar("BillboardGui", { Name = "FameTag", Size = UDim2.new(8, 24, 3, 9), Adornee = onde, MaxDistance = 420, LightInfluence = 0, Enabled = false, ResetOnSpawn = false }, game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"))
+	local fundo = Ui.vidro({ Size = UDim2.fromScale(1, 1) }, gui)
+	Ui.icone("estrela", { Position = UDim2.fromScale(0.06, 0.12), Size = UDim2.fromScale(0.32, 0.76) }, fundo)
+	local valor = Ui.texto({ Position = UDim2.fromScale(0.4, 0.12), Size = UDim2.fromScale(0.54, 0.76) }, fundo)
+	local function mostrar()
+		local fama = lote:GetAttribute("Fama")
+		gui.Enabled = fama ~= nil
+		valor.Text = string.format("%.1f", fama or 0)
+	end
+	lote:GetAttributeChangedSignal("Fama"):Connect(mostrar)
+	mostrar()
+end
 
 RunService.RenderStepped:Connect(function(dt)
 	for _, pas in CollectionService:GetTagged("Blades") do

@@ -10,13 +10,13 @@
 |---|---|---|
 | 1 | Mapa, construção, clientes e garçom | **Pronta** (falta testar em celular de verdade) |
 | 2 | Fazer o hambúrguer, do campo ao balcão | **Pronta** (falta testar com 2 jogadores de verdade) |
-| 3 | Fama até 1.0, compras, funcionários e salvamento | Não começou |
+| 3 | Fama até 1.0, compras, funcionários e salvamento | **Pronta** (falta conferir o salvamento na versão publicada) |
 | 4 | Primeiros 10 minutos e amigo ajudando | Não começou |
 | 5 | Teste com crianças | Não começou |
 | 6 | Fama até 3.0, bicicleta, van, veículos e ranking | Não começou |
 | 7 | Fama até 5.0, caminhão e robôs | Não começou |
 
-**Próximo passo:** fama, compras, funcionários e salvamento (etapa 3).
+**Próximo passo:** o dono jogar a versão publicada (já com a etapa 3), sair e voltar, para conferir o salvamento; depois, primeiros 10 minutos e amigo ajudando (etapa 4).
 
 ## Para você, agora 👤
 
@@ -28,10 +28,10 @@
 
 ## Decisões que faltam 👤
 
-**Antes da etapa 3**
-- [ ] A fama nunca diminui? 💡 Sugiro que nunca
+**Da etapa 3** (já no jogo do jeito sugerido; se não gostar, é fácil mudar)
+- [ ] A fama nunca diminui? 💡 Está assim
 - [ ] Preços da construção: parede $10, janela $15, porta $20, piso $5, balcão $30 💡
-- [ ] O funcionário do Gado compra os bezerros sozinho a partir da fama 1.0? 💡
+- [ ] O funcionário do Gado compra os bezerros sozinho a partir da fama 1.0? 💡 Está assim, com botão de ligar e desligar, e sempre deixa pelo menos $100
 - [ ] Toldo, luminárias e letreiro: a lanchonete já começa com eles, mas estão na lista de compras. Tirar do começo ou trocar por outros objetos?
 
 **Antes da etapa 6**
@@ -76,8 +76,6 @@
 - [x] Testado em 6 plantas diferentes (simulação) e no Studio
 - [x] Aviso quando falta mesa ou mesa de montagem
 
-Por enquanto o garçom é grátis (etapa 3).
-
 ## Etapa 2: fazer o hambúrguer
 
 **Pão**
@@ -107,26 +105,30 @@ Por enquanto o garçom é grátis (etapa 3).
 ## Etapa 3: fama até 1.0, compras e salvamento
 
 **Salvar**
-- [ ] Salvar dinheiro, construção, inventário, fama e níveis
-- [ ] Sair e voltar mantém tudo, mesmo em outro lote
-- [ ] Tirar os $5.000 de teste e começar com $60
+- [x] Salvar dinheiro, construção, inventário, fama e níveis
+- [x] Sair e voltar mantém tudo, mesmo em outro lote
+- [x] Tirar os $5.000 de teste e começar com $60
 
 **Fama**
-- [ ] Fama sobe de 0.1 em 0.1 com o XP dos clientes: feliz dá inteiro, triste metade, furioso nada; mais fama dá mais XP (a conta já está pronta)
-- [ ] Mostrar a fama na tela e em cima do restaurante
-- [ ] Mais fama traz mais clientes
+- [x] Fama sobe de 0.1 em 0.1 com o XP dos clientes: feliz dá inteiro, triste metade, furioso nada; mais fama dá mais XP (a conta já está pronta)
+- [x] Mostrar a fama na tela e em cima do restaurante
+- [x] Mais fama traz mais clientes
 
 **Compras e melhorias**
-- [ ] Liberar as mesas pela fama: 3 no começo, 5 na 1.0 e 10 na 2.0, com preço fixo por fase
-- [ ] Níveis do forno, moedor e fritadeira
-- [ ] Níveis do trigo, do milho e do gado: poucos campos, que rendem mais
-- [ ] Os 3 primeiros objetos: lixeira, placa na calçada e caixa registradora
+- [x] Liberar as mesas pela fama: 3 no começo, 5 na 1.0 e 10 na 2.0, com preço fixo por fase
+- [x] Níveis do forno, moedor e fritadeira
+- [x] Níveis do trigo, do milho e do gado: poucos campos, que rendem mais
+- [x] Os 3 primeiros objetos: lixeira, placa na calçada e caixa registradora
 
 **Funcionários e personagem**
-- [ ] Contratar os 2 primeiros: um por área (Campo, Gado, Cozinha, Salão)
-- [ ] Subir o nível deles: mais rápidos e carregando mais
-- [ ] Strength: carregar mais itens
-- [ ] Agility: andar mais rápido
+- [x] Contratar os 2 primeiros: um por área (Campo, Gado, Cozinha, Salão)
+- [x] Subir o nível deles: mais rápidos e carregando mais
+- [x] Strength: carregar mais itens
+- [x] Agility: andar mais rápido
+- [x] Garçom deixou de ser grátis: sem ele, o jogador serve e limpa, e as dicas ensinam isso
+- [x] Funcionários desviam de paredes, param e recalculam quando o dono constrói
+- [ ] Conferir o salvamento de verdade, na versão publicada: jogar, sair, voltar (no Studio ele só vale na memória)
+- [ ] Ver no jogo quanto tempo leva até a fama 1.0 e ajustar os números
 
 ## Etapa 4: primeiros 10 minutos e amigos
 
