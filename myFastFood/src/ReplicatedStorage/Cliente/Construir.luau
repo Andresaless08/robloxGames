@@ -138,6 +138,7 @@ local function trocarFantasma(id: string?)
 			d.CanCollide, d.CanQuery, d.CastShadow = false, false, false
 			d.Material = Enum.Material.Neon
 			d:RemoveTag("Blades")
+			d:RemoveTag("NightLight")
 			if d.Transparency < 1 then
 				d.Transparency = 0.45
 			end

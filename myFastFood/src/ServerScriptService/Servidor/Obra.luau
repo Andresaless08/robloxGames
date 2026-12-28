@@ -50,6 +50,7 @@ end
 
 function Obra:_copiar(nome: string, pai: Instance, lugar: CFrame): Model
 	local m = Moldes[nome]:Clone()
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- chega inteiro ao aparelho, que muda as peças dele
 	m:PivotTo(self.lote * lugar)
 	m.Parent = pai
 	return m

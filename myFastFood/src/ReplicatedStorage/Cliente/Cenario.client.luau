@@ -1,10 +1,12 @@
--- O que é só visual e roda em cada aparelho: placas no idioma do jogador e as pás do moinho.
+-- O que é só visual e roda em cada aparelho: placas no idioma do jogador, dia e noite, e as pás do moinho.
 local CollectionService = game:GetService("CollectionService")
 local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Textos = require(ReplicatedStorage:WaitForChild("Compartilhado"):WaitForChild("Textos"))
+
+require(script.Parent:WaitForChild("Ceu")).iniciar()
 
 local idioma = Textos.idiomaDe(LocalizationService.RobloxLocaleId)
 
@@ -39,7 +41,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local eixo = pas:FindFirstChild("Axle")
 		if eixo and pas:IsDescendantOf(workspace) then
 			local centro = eixo.CFrame
-			local volta = centro * CFrame.Angles(0, 0, dt * 0.6) * centro:Inverse()
+			local volta = centro * CFrame.Angles(0, 0, dt * (if pas:GetAttribute("Veloz") then 2.6 else 0.6)) * centro:Inverse()
 			pas:PivotTo(volta * pas:GetPivot())
 		end
 	end

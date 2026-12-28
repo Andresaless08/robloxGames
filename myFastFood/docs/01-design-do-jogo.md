@@ -1,4 +1,4 @@
-# 01. My Fast Food: design do jogo (versão 18)
+# 01. My Fast Food: design do jogo (versão 20)
 
 > Atualizado em 28/12/2026. Substitui o rascunho 1 (franquias e andares saíram).
 > Nome: **My Fast Food** [Dono, 28/12/2026].
@@ -115,6 +115,7 @@ O visual atual do Last Burguer: tijolo, madeira, luz quente, fazenda com capim e
 
 - Layout bonito desde o começo, com a arte que já existe [Dono].
 - O telhado some para quem está dentro.
+- **Dia e noite [Dono]:** só enfeite, não muda clientes, plantas nem dinheiro. 12 horas passam em 2 minutos; é noite das 8pm às 5am. O relógio fica ao lado do dinheiro e mostra só a hora cheia ("01:00am"). Todos veem a mesma hora. Lampiões e lâmpadas de fora acendem ao anoitecer.
 
 ## Como se joga
 
@@ -146,26 +147,30 @@ Milho → cocho → BOI → frigorífico → caixa de carne → MOEDOR → gelad
 Trigo → MOINHO → farinha → MESA DE MASSA (sovar) → FORNO → armário de pães ───────────┘
 ```
 
-Os números de partida são os do código do fastfood (`Config.luau`).
+**Pronta em 28/12/2026.** As regras estão em `Tarefas.luau` e `Cozinha.luau`; os números vêm do simulador. Valores do nível 1:
 
 | Passo | Regra de partida |
 |---|---|
-| Colher trigo | 20 por canteiro; volta em 2 min |
+| Colher trigo | 12 por canteiro, 5 por colhida (2 s); cada pé volta em 4 min |
 | Moer trigo | 4 s, tudo junto; 1 trigo vira 1 farinha, que vira 1 pão |
-| Sovar | 1 s, e a massa vai para o forno |
-| Assar | 5 s; 4, 8 ou 12 pães por fornada, conforme o nível |
-| Colher milho | 12 por canteiro; volta em 2 min |
-| Criar gado | Bezerro de $20; cresce em 3 min e come 2 milhos |
+| Sovar | 1 s, e até 2 massas vão para o forno, que precisa estar vazio |
+| Assar | 10 s; 2 pães por fornada. O pão tirado vai direto para o armário |
+| Colher milho | Igual ao trigo |
+| Criar gado | Bezerro de $20; come 2 milhos e cresce em 3 min; com o cocho vazio, para de crescer. 3 por curral; cabem 20 milhos no cocho |
 | Frigorífico | 8 s; 1 boi vira 5 carnes. Nada de abate à vista |
-| Moer carne | 3, 2, 1 ou 0,7 s por carne, conforme o nível |
-| Fritar | 4 s; 2 cestos com 4 carnes cada |
-| Montar | 1 s; 1 pão e 1 carne |
+| Moer carne | 6 s por carne; vai sozinha para a geladeira |
+| Fritar | 8 s; 2 carnes por vez; vão sozinhas para a montagem |
+| Montar | 0,8 s; 1 pão e 1 carne; o hambúrguer voa para o balcão mais perto da montagem |
+| Carregar | Até 5 de um tipo. O xis na tela joga fora o que está na mão |
+| Servir | O garçom pega no balcão, até 3 por vez. O jogador também serve e limpa |
+
+Quem começa já tem 6 pães, 8 carnes, 1 hambúrguer e 2 bezerros. Guardar um campo ou curral guarda também as plantas e os bois, do jeito que estavam. Uma seta mostra sempre o próximo passo. Se um muro fechar o caminho, o boi chega ao frigorífico do mesmo jeito.
 
 **Para o salão cheio** (10 mesas, 25 hambúrgueres por minuto): 3 canteiros de trigo, 2 de milho e 15 bois. Com 2 currais de 18×18, tudo cabe no lote de 120×120 e sobra espaço (ver o lote 1 da maquete).
 
 **Funcionários:** Campo cuida de trigo, milho e moinho. Gado cuida do cocho, dos bois e da carne até o moedor. Cozinha sova, assa, frita e monta. Salão serve e limpa.
 
-**Cuidado com o equilíbrio:** com esses números, forno e fritadeira de nível 1 já dão conta do salão cheio, e melhorar máquina não faria falta. As máquinas do começo precisam ser mais lentas, ou fazer menos por vez, para cada melhoria valer.
+**Equilíbrio:** as máquinas do começo são lentas de propósito, para cada melhoria valer. Na simulação, uma pessoa sozinha faz uns 65 hambúrgueres em 40 min.
 
 ## Melhorias das plantações [Dono]
 
@@ -213,9 +218,22 @@ Abrir `ferramentas/simulador.html` no navegador. Dá para mudar quantidades, pre
 ### Fama, de 0.1 a 5.0
 A fama substitui as estrelas compradas: ninguém paga pela próxima fase, conquista.
 
-**Como sobe [Proposta]**
-- Sobe de 0.1 em 0.1, atendendo clientes. O primeiro 0.1 pede 20 clientes, e cada um pede 11% a mais que o anterior.
-- Cliente que fica sem atendimento atrasa a subida.
+**Como sobe**
+- Sobe de 0.1 em 0.1 com o XP de fama que cada cliente dá. O primeiro 0.1 pede 200 XP (20 clientes felizes), e cada um pede 13,2% a mais que o anterior [Hipótese].
+- Quanto maior a fama, mais XP cada cliente dá [Dono]: 10, 12, 15, 20 e 25 com fama 0, 1, 2, 3 e 4 [Hipótese].
+- **O cliente não desiste por demora: a espera muda o humor, e o humor muda o XP** [Dono]. Ele sempre paga o preço inteiro [Proposta].
+
+| Fama | Fica triste em | Fica furioso em |
+|---|---|---|
+| 0.1 a 0.9 | 2 min | 4 min |
+| 1.0 a 1.9 | 1 min 15 | 2 min 30 |
+| 2.0 a 2.9 | 1 min | 2 min |
+| 3.0 a 3.9 | 50 s | 1 min 40 |
+| 4.0 a 5.0 | 40 s | 1 min 20 |
+
+- Feliz dá o XP inteiro, triste dá metade e furioso não dá nada [Dono]. O furioso fica com o rosto vermelho e solta fumaça [Dono]. Até a fama 0.9 a paciência é bem longa [Dono]; os tempos são [Hipótese].
+- A espera conta da fila na calçada até o hambúrguer chegar. Com a fila cheia (2 grupos), ninguém novo chega.
+- Só vai embora sem comer quem está em um restaurante que não tem como servir (sem mesa de montagem ou com o caminho fechado), depois de 20 s.
 - **O que foi conquistado não se perde.** Uma criança não pode entrar no jogo e ver o caminhão bloqueado de novo.
 
 **O que muda com a fama**
@@ -361,15 +379,15 @@ A fama é o relógio do jogo: ela marca as fases, e o dinheiro serve para encher
 
 | Fama | Tempo | Compras | Maior tempo sem comprar | Gasto | Mesas no fim |
 |---|---|---|---|---|---|
-| 0.1 a 1.0 | 1,0 h | 9 | 15 min | $1,5 mil | 3 |
-| 1.0 a 2.0 | 1,4 h | 19 | 18 min | $10 mil | 5 |
-| 2.0 a 3.0 | 2,2 h | 27 | 14 min | $97 mil | 8 |
-| 3.0 a 4.0 | 3,4 h | 22 | 27 min | $392 mil | 10 |
-| 4.0 a 5.0 | 5,5 h | 29 | 30 min | $3,7 milhões | 10 |
+| 0.1 a 1.0 | 1,1 h | 9 | 17 min | $1,5 mil | 3 |
+| 1.0 a 2.0 | 1,5 h | 19 | 20 min | $10 mil | 5 |
+| 2.0 a 3.0 | 2,3 h | 28 | 15 min | $99 mil | 9 |
+| 3.0 a 4.0 | 3,3 h | 21 | 28 min | $390 mil | 10 |
+| 4.0 a 5.0 | 5,3 h | 29 | 33 min | $3,7 milhões | 10 |
 
 - Total de cerca de **13 h e meia até a fama 5.0**.
-- O número que mais muda a duração é quanto cada 0.1 de fama pede a mais (hoje 11%).
-- A última parte da Burger Factory é comprada cerca de 10 minutos depois da fama 5.0.
+- O número que mais muda a duração é quanto cada 0.1 de fama pede a mais (hoje 13,2%).
+- A última parte da Burger Factory é comprada cerca de 20 minutos depois da fama 5.0.
 - Não entram: gorjeta, movimento, pedidos especiais, erros.
 
 ### Objetos entre as famas
@@ -421,7 +439,7 @@ São 27 objetos, da lixeira ao hambúrguer gigante no telhado. Cada um aumenta a
 
 | Etapa | Entrega | Pronto quando |
 |---|---|---|
-| 1 | Mapa com a arte final (**pronto**), construção em lotes girados (**pronta**), clientes e um garçom andando (falta) | Funciona em 5 plantas diferentes e avisa quando algo ficou inacessível |
+| 1 | Mapa com a arte final (**pronto**), construção em lotes girados (**pronta**), clientes e um garçom andando (**prontos**) | Funciona em 5 plantas diferentes e avisa quando algo ficou inacessível |
 | 2 | Cadeia do hambúrguer em cada lote | 2 restaurantes ao mesmo tempo, sem misturar dinheiro nem estoque |
 | 3 | Fama até 1.0, compras dessa fase, funcionários e salvamento | Sair e voltar mantém tudo |
 | 4 | Primeiros 10 minutos, amigo ajudando | Uma criança entende sozinha, no celular |

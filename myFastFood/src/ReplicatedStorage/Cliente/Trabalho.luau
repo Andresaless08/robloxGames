@@ -1,0 +1,281 @@
+-- Trabalhar no próprio restaurante: um botão só, que vai para o lugar mais perto onde há algo a fazer,
+-- etiquetas com o estoque em cima das máquinas e uma seta no próximo passo. Quem decide é o servidor.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
+local Mapa = require(Compartilhado:WaitForChild("Mapa"))
+local Numeros = require(Compartilhado:WaitForChild("Numeros"))
+local Planta = require(Compartilhado:WaitForChild("Planta"))
+local Tarefas = require(Compartilhado:WaitForChild("Tarefas"))
+local Canal = require(script.Parent:WaitForChild("Canal"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local jogador = Players.LocalPlayer
+
+local Trabalho = {}
+
+Trabalho.pausado = false -- construindo: nada de botão, etiqueta nem seta
+Trabalho.dica = nil :: string? -- código do texto do próximo passo
+Trabalho.aoMudar = function() end
+Trabalho.aoErrar = function(_codigo: string, _valores: any) end
+
+local estado: any = nil
+local pedir: RemoteFunction
+local traduzir: (string, any?) -> string
+local cozinhas = Canal.cozinhas()
+local fazendo = false
+
+-- peça invisível que leva o botão, as etiquetas e a seta de um lugar para outro
+local function ponto(nome: string): Attachment
+	local p = Instance.new("Attachment")
+	p.Name = nome
+	p.Parent = workspace.Terrain
+	return p
+end
+
+local function mao(): Tarefas.Mao
+	local item = jogador:GetAttribute("Item")
+	return { item = if item and item ~= "" then item else nil, n = jogador:GetAttribute("Quantidade") or 0 }
+end
+
+------------------------------------------------------------------ o botão
+
+local ondeBotao = ponto("WorkSpot")
+local botao = Instance.new("ProximityPrompt")
+botao.HoldDuration = 0
+botao.RequiresLineOfSight = false
+botao.MaxActivationDistance = 60 -- a distância certa é conferida aqui, até a borda do lugar
+botao.Enabled = false
+botao.Parent = ondeBotao
+local alvo: string? = nil
+local daSeta: string? = nil -- o lugar do próximo passo
+
+local function area(uid: string): (string, number, number, number, number)
+	if uid == "dock" then
+		local d = Tarefas.DOCA
+		return "dock", d.x, d.x, d.z, d.z
+	end
+	local o = estado.planta.objetos[uid]
+	return o.id, Planta.areaObjeto(o)
+end
+
+-- altura do botão e da etiqueta em cima de cada coisa
+local ALTO = { oven = 6.6, rack = 6.8, fridge = 7.9, mill = 8, pen = 5, table = 4.6, dock = 5.5 }
+
+local function mirar(e: any, m: Tarefas.Mao)
+	local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
+	local melhor, menor, tarefa = nil, Tarefas.ALCANCE, nil
+	if raiz and not fazendo then
+		local aqui = Mapa.noLote(estado.lote, (raiz :: BasePart).Position)
+		local function tentar(uid: string)
+			local id, x1, x2, z1, z2 = area(uid)
+			local dx, dz = math.clamp(aqui.X, x1, x2) - aqui.X, math.clamp(aqui.Z, z1, z2) - aqui.Z
+			local longe = math.sqrt(dx * dx + dz * dz)
+			-- quem já está escolhido leva vantagem, para o botão não ficar pulando
+			longe -= if uid == alvo then 0.6 else 0
+			-- e o lugar da seta, mais ainda
+			longe -= if uid == daSeta and longe < Tarefas.ALCANCE then 4 else 0
+			if longe < menor then
+				local t = Tarefas.qual(e, id, uid, m, Numeros.jogCarregaInicial)
+				if t then
+					melhor, menor, tarefa = uid, longe, t
+				end
+			end
+		end
+		for uid in estado.planta.objetos do
+			tentar(uid)
+		end
+		tentar("dock")
+		if melhor then
+			local id, x1, x2, z1, z2 = area(melhor)
+			-- em campo e curral o botão fica na beirada mais perto, não no meio
+			local x, z = (x1 + x2) / 2, (z1 + z2) / 2
+			if x2 - x1 > 8 then
+				x, z = math.clamp(aqui.X, x1 + 1.5, x2 - 1.5), math.clamp(aqui.Z, z1 + 1.5, z2 - 1.5)
+			end
+			ondeBotao.WorldPosition = Mapa.lote(estado.lote) * Vector3.new(x, 3.6, z)
+			local gratis = tarefa == "comprar_bezerro" and e.k.gratis
+			botao.ActionText = traduzir(if gratis then "job.bezerro_gratis" else "job." .. tarefa, { n = Numeros.precoBezerro })
+			botao.ObjectText = traduzir("item." .. id)
+		end
+	end
+	alvo = melhor
+	botao.Enabled = melhor ~= nil
+end
+
+botao.Triggered:Connect(function()
+	local uid = alvo
+	if fazendo or not uid then
+		return
+	end
+	fazendo = true
+	botao.Enabled = false
+	local ok, foi, codigo, valores = pcall(pedir.InvokeServer, pedir, "usar", uid)
+	fazendo = false
+	if ok and not foi and codigo then
+		Trabalho.aoErrar(codigo, valores)
+	end
+end)
+
+function Trabalho.largar()
+	pedir:InvokeServer("largar")
+end
+
+------------------------------------------------------------------ etiquetas de estoque
+
+-- ícone e quantidade de cada lugar; `sempre` mostra também o zero
+local function numeros(e: any, id: string, uid: string): ({ { any } }, boolean)
+	local k = e.k
+	if id == "mill" then
+		return { { "trigo", k.trigo + k.moe }, { "farinha", k.farinha } }, false
+	elseif id == "dough" then
+		return { { "farinha", k.massa } }, false
+	elseif id == "oven" then
+		return { { "pao", k.assado } }, false
+	elseif id == "rack" then
+		return { { "pao", k.pao } }, true
+	elseif id == "pen" then
+		local curral = e["p" .. uid]
+		return if curral then { { "milho", curral.milho } } else {}, true
+	elseif id == "grinder" then
+		return { { "carne", k.cru } }, false
+	elseif id == "fridge" then
+		return { { "carne", k.moida } }, true
+	elseif id == "fryer" then
+		return { { "carne", k.frita } }, false
+	elseif id == "assembly" then
+		return { { "pao", k.pao }, { "carne", k.fritas } }, true
+	elseif id == "counter" and k.balcoes[1] == uid then
+		return { { "hamburguer", k.lanches } }, true
+	elseif id == "dock" then
+		return { { "carne", k.doca } }, false
+	end
+	return {}, false
+end
+
+local etiquetas: { [string]: any } = {}
+local function etiquetar(e: any?)
+	local vivas = {}
+	local function por(uid: string)
+		local id, x1, x2, z1, z2 = area(uid)
+		local lista, sempre = numeros(e, id, uid)
+		local texto = id
+		local soma = 0
+		for _, q in lista do
+			texto ..= " " .. q[1] .. q[2]
+			soma += q[2]
+		end
+		if #lista == 0 or (soma == 0 and not sempre) then
+			return
+		end
+		vivas[uid] = true
+		local t = etiquetas[uid]
+		if not t then
+			t = { onde = ponto("StockSpot"), textos = {} }
+			t.gui = Ui.criar("BillboardGui", { Name = "Stock", Size = UDim2.fromScale(1.7 * #lista + 0.2, 1.15), Adornee = t.onde, MaxDistance = 48, LightInfluence = 0, ResetOnSpawn = false }, jogador.PlayerGui)
+			local fundo = Ui.criar("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Ui.COR.vidro, BackgroundTransparency = 0.25, BorderSizePixel = 0 }, t.gui)
+			Ui.criar("UICorner", { CornerRadius = UDim.new(0.35, 0) }, fundo)
+			for i, q in lista do
+				local parte = 1 / #lista
+				Ui.icone(q[1], { Position = UDim2.fromScale(parte * (i - 1) + parte * 0.06, 0.08), Size = UDim2.fromScale(parte * 0.5, 0.84) }, fundo)
+				t.textos[i] = Ui.texto({ Position = UDim2.fromScale(parte * (i - 1) + parte * 0.56, 0.14), Size = UDim2.fromScale(parte * 0.38, 0.72) }, fundo)
+			end
+			etiquetas[uid] = t
+		end
+		if t.texto ~= texto then
+			t.texto = texto
+			for i, q in lista do
+				t.textos[i].Text = tostring(q[2])
+				t.textos[i].TextColor3 = if q[2] == 0 then Ui.COR.perigo else Ui.COR.texto
+			end
+		end
+		t.onde.WorldPosition = Mapa.lote(estado.lote) * Vector3.new((x1 + x2) / 2, ALTO[id] or 5.4, (z1 + z2) / 2)
+	end
+	if e then
+		for uid in estado.planta.objetos do
+			por(uid)
+		end
+		por("dock")
+	end
+	for uid, t in etiquetas do
+		if not vivas[uid] then
+			t.gui:Destroy()
+			t.onde:Destroy()
+			etiquetas[uid] = nil
+		end
+	end
+end
+
+------------------------------------------------------------------ seta do próximo passo
+
+local ondeSeta = ponto("GuideSpot")
+local seta = Ui.criar("BillboardGui", { Name = "Guide", Size = UDim2.fromOffset(52, 52), Adornee = ondeSeta, AlwaysOnTop = true, LightInfluence = 0, Enabled = false, ResetOnSpawn = false })
+local desenho = Ui.texto({ Text = "▼", Size = UDim2.fromScale(1, 1), TextColor3 = Ui.COR.laranja }, seta)
+Ui.criar("UIStroke", { Color = Ui.COR.vidro, Thickness = 3 }, desenho)
+RunService.RenderStepped:Connect(function()
+	if seta.Enabled then
+		seta.StudsOffsetWorldSpace = Vector3.new(0, 1.9 + math.abs(math.sin(os.clock() * 3.2)) * 1.1, 0)
+	end
+end)
+
+local function guiar(e: any, m: Tarefas.Mao): string?
+	local codigo, id, uid = Tarefas.guia(e, m, estado.dinheiro)
+	daSeta = nil
+	if codigo and id ~= "dock" and not uid then
+		for outro, o in estado.planta.objetos do
+			uid = if o.id == id then outro else uid
+		end
+	end
+	uid = if id == "dock" then "dock" else uid
+	if not codigo or not uid or (id ~= "dock" and not estado.planta.objetos[uid]) then
+		return nil
+	end
+	daSeta = uid
+	local _, x1, x2, z1, z2 = area(uid)
+	ondeSeta.WorldPosition = Mapa.lote(estado.lote) * Vector3.new((x1 + x2) / 2, ALTO[id :: string] or 5.4, (z1 + z2) / 2)
+	return codigo
+end
+
+------------------------------------------------------------------
+
+function Trabalho.atualizar(novo: any)
+	estado = novo
+end
+
+function Trabalho.iniciar(comoPedir: RemoteFunction, t: (string, any?) -> string)
+	pedir, traduzir = comoPedir, t
+	seta.Parent = jogador:WaitForChild("PlayerGui")
+	jogador:GetAttributeChangedSignal("Quantidade"):Connect(function()
+		Trabalho.aoMudar()
+	end)
+	jogador:GetAttributeChangedSignal("Item"):Connect(function()
+		Trabalho.aoMudar()
+	end)
+	task.spawn(function()
+		while true do
+			local e = estado and estado.lote and cozinhas[estado.lote]
+			if e and (not e.k or not e.m) then
+				e = nil -- ainda chegando
+			end
+			if e and not Trabalho.pausado then
+				local m = mao()
+				mirar(e, m)
+				etiquetar(e)
+				local codigo = guiar(e, m)
+				seta.Enabled = codigo ~= nil
+				if codigo ~= Trabalho.dica then
+					Trabalho.dica = codigo
+					Trabalho.aoMudar()
+				end
+			elseif botao.Enabled or seta.Enabled or next(etiquetas) then
+				botao.Enabled, seta.Enabled = false, false
+				etiquetar(nil)
+			end
+			task.wait(0.1)
+		end
+	end)
+end
+
+return Trabalho

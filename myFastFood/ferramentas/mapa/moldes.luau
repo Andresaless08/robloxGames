@@ -1,6 +1,7 @@
 -- Modelos do que o jogador constrói (um para cada id do Catalogo) e dos acabamentos automáticos.
 -- Vão para ReplicatedStorage.Moldes. Todos em volta da origem: frente em -Z, base em y 0, e uma peça
 -- invisível "Base" no centro, que é o ponto por onde o jogo os coloca.
+-- O que muda durante o jogo tem nome com número (Bun1, Wheat7...): Cliente/Producao mostra e esconde.
 local roblox = require("@lune/roblox")
 local P = require("./pecas")
 local Predios = require("./predios")
@@ -76,8 +77,15 @@ local function armario(m, larg, fundo, cor)
 	return 3.33
 end
 
-local function pao(m, x, y, z, k)
-	P.bloco(m, v3(0.85, 0.45, 0.85) * k, cf(x, y + 0.2 * k, z), C.pao, M.SmoothPlastic, "Bun").Shape = Enum.PartType.Ball
+local function pao(m, x, y, z, nome)
+	local p = P.modelo(m, nome)
+	P.empe(p, 0.92, 0.2, cf(x, y + 0.1, z), rgb(194, 118, 46), nil, "Bread")
+	P.empe(p, 1, 0.24, cf(x, y + 0.3, z), C.pao, nil, "Bread")
+	P.empe(p, 0.84, 0.16, cf(x, y + 0.48, z), rgb(214, 132, 52), nil, "Bread")
+	P.empe(p, 0.54, 0.1, cf(x, y + 0.6, z), rgb(198, 112, 36), nil, "Bread")
+end
+local function bife(m, x, y, z, nome, cor)
+	P.empe(m, 0.8, 0.18, cf(x, y, z), cor, M.Slate, nome)
 end
 
 local FAZER = {
@@ -102,11 +110,11 @@ local FAZER = {
 		P.bloco(m, v3(3.6, 0.2, 2.6), cf(0, 1, 0), C.madeira, M.WoodPlanks, "Shelf")
 		P.colisor(m, v3(4, 3, 3), cf(0, 1.5, 0))
 		for i, x in { -1.1, 0.4 } do -- sacos de farinha
-			P.bloco(m, v3(1.2, 1.4, 1.1), cf(x, 1.8, 0.4) * CFrame.Angles(0, i * 0.4, 0), C.creme, M.Fabric, "Flour")
+			P.bloco(m, v3(1.2, 1.4, 1.1), cf(x, 1.8, 0.4) * CFrame.Angles(0, i * 0.4, 0), C.creme, M.Fabric, "Sack" .. i)
 		end
 		P.bloco(m, v3(2.4, 0.03, 1.6), cf(0.3, 3.34, 0), rgb(250, 246, 236), M.Sand, "Flour")
-		for _, q in { { -0.4, -0.2 }, { 0.7, 0.3 }, { 1.2, -0.5 } } do
-			P.bloco(m, v3(0.8, 0.5, 0.8), cf(q[1], 3.5, q[2]), rgb(244, 222, 180), nil, "Dough").Shape = Enum.PartType.Ball
+		for i, q in { { -0.4, -0.2 }, { 0.7, 0.3 }, { 1.2, -0.5 } } do
+			P.bloco(m, v3(0.8, 0.5, 0.8), cf(q[1], 3.5, q[2]), rgb(244, 222, 180), nil, "Dough" .. i).Shape = Enum.PartType.Ball
 		end
 		local rolo = P.bloco(m, v3(1.7, 0.4, 0.4), cf(-1.1, 3.55, -0.7) * CFrame.Angles(0, 0.5, 0), C.madeira, M.Wood, "Pin")
 		rolo.Shape = Enum.PartType.Cylinder
@@ -117,6 +125,10 @@ local FAZER = {
 		P.bloco(m, v3(3.4, 2.4, 0.2), cf(0, 2.9, -1.35), C.preto, M.Metal, "Door")
 		local fogo = P.bloco(m, v3(2.6, 1.4, 0.1), cf(0, 2.9, -1.46), rgb(255, 140, 50), M.Neon, "Fire")
 		P.luz(fogo, 9, 1, rgb(255, 170, 90))
+		for i = 1, 2 do
+			pao(m, -1.6 + i * 1.05, 2.3, -1.75, "Baked" .. i)
+		end
+		P.bloco(m, v3(2.6, 0.12, 1), cf(0, 2.24, -1.8), C.inoxEscuro, M.Metal, "Tray")
 		P.bloco(m, v3(2.8, 0.2, 0.3), cf(0, 4.3, -1.5), C.latao, M.Metal, "Handle")
 		P.bloco(m, v3(3.6, 0.9, 0.12), cf(0, 0.95, -1.36), C.inox, M.Metal, "Drawer")
 		for i = 0, 2 do
@@ -134,8 +146,8 @@ local FAZER = {
 			local y = 0.7 + i * 1.6
 			P.bloco(m, v3(3.5, 0.2, 1.7), cf(0, y, 0), C.madeiraClara, M.Wood, "Shelf")
 			if i < 3 then
-				for x = -1.1, 1.1, 1.1 do
-					pao(m, x, y + 0.15, 0, 1)
+				for x = 1, 3 do
+					pao(m, -2.2 + x * 1.1, y + 0.1, 0, "Bun" .. i * 3 + x)
 				end
 			end
 		end
@@ -149,7 +161,7 @@ local FAZER = {
 		P.empe(m, 0.8, 0.9, cf(0, y + 0.7, -1) * CFrame.Angles(rad(90), 0, 0), C.inoxEscuro, M.Metal, "Mouth")
 		P.bloco(m, v3(0.2, 0.2, 1), cf(0.95, y + 0.9, 0.2), C.telha, nil, "Crank")
 		P.empe(m, 1.3, 0.12, cf(0, y + 0.06, -1.1), C.creme, nil, "Tray")
-		P.bola(m, 0.6, cf(0, y + 0.3, -1.15), rgb(196, 76, 66), nil, "Meat")
+		P.bola(m, 0.6, cf(0, y + 0.3, -1.15), rgb(196, 76, 66), nil, "Meat1")
 	end,
 	fridge = function(m)
 		P.bloco(m, v3(4, 7, 2.8), cf(0, 3.5, 0.1), C.inox, M.Metal, "Body", true)
@@ -168,6 +180,7 @@ local FAZER = {
 			P.bloco(m, v3(1.8, 0.2, 0.15), cf(x, y + 0.1, -1.02), C.inoxEscuro, M.Metal, "Rim")
 			P.bloco(m, v3(1.3, 0.5, 1.5), cf(x, y + 0.35, 0), C.preto, M.DiamondPlate, "Basket").Transparency = 0.35
 			P.bloco(m, v3(0.2, 0.2, 1.4), cf(x, y + 0.7, -1.2), C.telha, nil, "Handle")
+			bife(m, x, y + 0.66, 0, "Patty" .. i, rgb(150, 74, 50))
 			P.empe(m, 0.4, 0.15, cf(x, y + 1.1, 1.1) * CFrame.Angles(rad(90), 0, 0), if i == 1 then rgb(90, 214, 107) else C.laranja, M.Neon, "Lamp")
 		end
 	end,
@@ -182,8 +195,11 @@ local FAZER = {
 		local h = P.modelo(m, "Burger")
 		Predios.hamburguer(h, O, 0.22)
 		P.levar(h, cf(0.9, y + 0.15, -0.5))
-		pao(m, -1.2, y + 0.12, -0.5, 1)
-		pao(m, -0.2, y + 0.12, -0.6, 1)
+		pao(m, -1.9, y + 0.12, -0.75, "Bun1")
+		pao(m, -1.9, y + 0.12, 0.25, "Bun2")
+		for i = 1, 4 do -- a bandeja de carne frita
+			bife(m, -0.55, y + 0.05 + i * 0.18, -0.5, "Cooked" .. i, rgb(112, 60, 32))
+		end
 		for i, cor in { C.telha, C.laranja } do
 			P.empe(m, 0.35, 0.9, cf(1.7 + i * 0.4 - 0.4, y + 0.5, -0.2), cor, nil, "Sauce")
 		end
@@ -233,7 +249,7 @@ local AUTO = {
 		end
 		Predios.letreiro(m, cf(0, ALT + 4.6, 0), 15, 2.8, texto("game.name"), "game.name")
 		for x = -7.5, 7.5, 2.5 do
-			P.bola(m, 0.55, cf(x, ALT + 6.6, -0.2), C.quente, M.Neon, "Bulb")
+			P.noturna(P.bola(m, 0.55, cf(x, ALT + 6.6, -0.2), C.quente, M.Neon, "Bulb"))
 		end
 		Predios.hamburguer(m, cf(0, ALT + 6.8, 0.2), 0.62)
 	end,
@@ -265,6 +281,13 @@ function Moldes.montar(pai, catalogo, numeros, texto)
 	end
 	FAZER.mill = function(m)
 		Campo.moinho(m, O, 0.62)
+		for i = 1, 3 do -- feixes esperando a vez, à esquerda da porta; sacos prontos, à direita
+			P.malha(m, "Sheaf" .. i, "134789666093123", "138076751508639", v3(1.4, 2.206, 0.884), 0.9, cf(-2.5 - i * 0.35, 1.2, -3.9 + i * 0.75) * CFrame.Angles(0, i, rad(12)))
+		end
+		for i, q in { { 2.3, 0, -4 }, { 3.4, 0, -3.2 }, { 2.9, 1.15, -3.6 } } do
+			P.empe(m, 1.15, 1.1, cf(q[1], q[2] + 0.6, q[3]), rgb(226, 205, 160), M.Fabric, "Bag" .. i)
+			P.empe(m, 0.55, 0.3, cf(q[1], q[2] + 1.28, q[3]), rgb(206, 184, 140), M.Fabric, "Bag" .. i)
+		end
 	end
 	FAZER.pen = function(m)
 		local vacas = { { -4, 1, 30 }, { 3, -3, 200 }, { 0, 4, 100 } }

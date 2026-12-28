@@ -56,7 +56,7 @@
 <script>
 const { PADRAO, simular, lerExtras, lerProjeto } = Simulador;
 const GRUPOS = [
-  ["Fama", [["famaInicial", "Fama no começo"], ["clientesPorPonto", "Clientes para o primeiro +0.1"], ["famaAumento", "Quanto isso aumenta a cada 0.1 (%)", "é o que mais muda a duração do jogo"], ["famaPerda", "Peso do cliente sem atendimento", "0 = não atrapalha"], ["chegamComeco", "Clientes por minuto no começo"], ["chegamMaximo", "Clientes por minuto com fama 5.0"], ["valorPedido", "Quanto rende um pedido", "com fama 0, 1, 2, 3 e 4"]], true],
+  ["Fama", [["famaInicial", "Fama no começo"], ["famaXp", "XP de fama por cliente feliz", "com fama 0, 1, 2, 3 e 4"], ["famaPrimeiro", "XP para o primeiro +0.1"], ["famaAumento", "Quanto isso aumenta a cada 0.1 (%)", "é o que mais muda a duração do jogo"], ["famaPerda", "Quanto a demora atrapalha a fama", "0 = não atrapalha"], ["esperaTriste", "Segundos até o cliente ficar triste", "com fama 0, 1, 2, 3 e 4; vale no jogo, não muda esta conta"], ["esperaFurioso", "Segundos até o cliente ficar furioso", "furioso não dá fama; também só no jogo"], ["famaTriste", "Fama que o triste dá (% do feliz)", "só no jogo"], ["chegamComeco", "Clientes por minuto no começo"], ["chegamMaximo", "Clientes por minuto com fama 5.0"], ["valorPedido", "Quanto rende um pedido", "com fama 0, 1, 2, 3 e 4"]], true],
   ["Objetos entre as famas", [["extras", "Lista de objetos", "um por linha: nome; fama que libera; preço; aumento da renda (%)"], ["extrasRetorno", "Compra se o objeto se paga em até (minutos)"]], true],
   ["Burger Factory: caminhão e robôs", [["projeto", "Partes, na ordem de compra", "uma por linha: nome; fama que libera; preço; produção a mais das máquinas (%); pedidos de delivery a mais por minuto. Produção maior que zero = robô"], ["roboParaMin", "O robô para depois de, no mínimo (minutos)"], ["roboParaMax", "O robô para depois de, no máximo (minutos)"], ["trocarSegundos", "Segundos para resolver", "bateria ou conserto, com a caminhada"]], true],
   ["Delivery: bicicleta, van, caminhão", [["veiculoFama", "Fama que libera cada um"], ["veiculoPedidos", "Pedidos por minuto de cada um"], ["veiculoPreco", "Preço de cada um"]], true],
@@ -70,7 +70,7 @@ const GRUPOS = [
   ["Caminhada (segundos, ida e volta)", [["andarCampo", "Até o campo"], ["andarCozinha", "Dentro da cozinha"], ["andarSalao", "No salão"]]],
 ];
 const PARTES = { trigo: "Trigo", milho: "Milho", gado: "Gado", forno: "Forno", moedor: "Moedor", fritadeira: "Fritadeira", trabalho: "Mão de obra (pessoas + equipe)" };
-const PODE_ZERO = /Preco|dinheiro|andar|Velocidade|amigos|agilidade|xp|famaAumento|famaPerda/;
+const PODE_ZERO = /Preco|dinheiro|andar|Velocidade|amigos|agilidade|xp|famaAumento|famaPerda|famaTriste/;
 const GUARDADO = "myfastfood-simulador";
 const $ = (id) => document.getElementById(id);
 const num = (n, casas = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: casas, minimumFractionDigits: casas });
@@ -127,8 +127,8 @@ function calcular() {
   for (const [c, nome] of [["trigo", "trigo"], ["milho", "milho"], ["bois", "currais"], ["carnes", "frigorífico"], ["forno", "forno"], ["moedor", "moedor"], ["frita", "fritadeira"]])
     if (p[c + "Precos"].length < p[c + "Valores"].length - 1) avisos.push(`Falta preço para algum nível de ${nome}; esse nível não é vendido.`);
   if (p.veiculoPreco.length < p.veiculoPedidos.length) avisos.push("Falta preço para algum veículo do delivery.");
-  const curto = [p.valorPedido, p.funcNivelPorFama, p.mesasPorFama].some((l) => l.length < 5);
-  const r = curto ? { erro: "Preencha 5 valores (fama 0, 1, 2, 3 e 4) em quanto rende um pedido, limite de mesas e nível máximo dos funcionários." } : simular(p);
+  const curto = [p.valorPedido, p.funcNivelPorFama, p.mesasPorFama, p.famaXp, p.esperaTriste, p.esperaFurioso].some((l) => l.length < 5);
+  const r = curto ? { erro: "Preencha 5 valores (fama 0, 1, 2, 3 e 4) em quanto rende um pedido, XP e espera do cliente, limite de mesas e nível máximo dos funcionários." } : simular(p);
   if (r.erro) {
     $("aviso").textContent = [r.erro, ...avisos].join(" ");
     for (const id of ["resumo", "estrelas", "partes", "compras"]) $(id).innerHTML = "";

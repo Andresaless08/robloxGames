@@ -247,7 +247,7 @@ function Planta.dentro(p: Dados): { [string]: boolean }
 end
 
 -- Tem parede entre o ponto e o objeto? (porta não conta)
-local function paredeNoMeio(p: Dados, x: number, z: number, x1: number, x2: number, z1: number, z2: number): boolean
+function Planta.paredeNoMeio(p: Dados, x: number, z: number, x1: number, x2: number, z1: number, z2: number): boolean
 	local dx, dz = math.clamp(x, x1, x2) - x, math.clamp(z, z1, z2) - z
 	local passos = math.ceil(math.max(math.abs(dx), math.abs(dz)) / 0.25)
 	for k = 0, passos do
@@ -262,8 +262,8 @@ local function paredeNoMeio(p: Dados, x: number, z: number, x1: number, x2: numb
 	return false
 end
 
--- Objetos aonde ninguém consegue chegar a pé desde a entrada do lote.
-function Planta.semCaminho(p: Dados): { string }
+-- Onde não dá para pisar, em quadradinhos de 1 stud: preso[b * LOTE + a + 1].
+function Planta.grade(p: Dados): { boolean }
 	local L = Mapa.LOTE
 	local CORPO = 0.9 -- meia largura de quem anda
 	local preso = table.create(L * L, false)
@@ -282,6 +282,13 @@ function Planta.semCaminho(p: Dados): { string }
 	for _, o in p.objetos do
 		tapar(Planta.areaObjeto(o))
 	end
+	return preso
+end
+
+-- Objetos aonde ninguém consegue chegar a pé desde a entrada do lote.
+function Planta.semCaminho(p: Dados, pronta: { boolean }?): { string }
+	local L = Mapa.LOTE
+	local preso = pronta or Planta.grade(p)
 	local visto, fila = {}, {}
 	for a = METADE - 9, METADE + 8 do -- a abertura da cerca, na frente
 		if not preso[a + 1] then
@@ -307,7 +314,7 @@ function Planta.semCaminho(p: Dados): { string }
 		local function chega(): boolean
 			for a = math.max(0, math.floor(x1 + METADE) - 2), math.min(L - 1, math.ceil(x2 + METADE) + 1) do
 				for b = math.max(0, math.floor(z1 + METADE) - 2), math.min(L - 1, math.ceil(z2 + METADE) + 1) do
-					if visto[b * L + a + 1] and not paredeNoMeio(p, a + 0.5 - METADE, b + 0.5 - METADE, x1, x2, z1, z2) then
+					if visto[b * L + a + 1] and not Planta.paredeNoMeio(p, a + 0.5 - METADE, b + 0.5 - METADE, x1, x2, z1, z2) then
 						return true
 					end
 				end

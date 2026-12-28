@@ -14,6 +14,7 @@ local Campo = require("./mapa/campo")
 local Terreno = require("./mapa/terreno")
 local Arquivo = require("./mapa/arquivo")
 local Moldes = require("./mapa/moldes")
+local Itens = require("./mapa/itens")
 
 local Vector3, CFrame, Enum, Instance = roblox.Vector3, roblox.CFrame, roblox.Enum, roblox.Instance
 local v3, cf, rad, M, C, rgb = Vector3.new, CFrame.new, math.rad, Enum.Material, P.COR, P.rgb
@@ -135,7 +136,7 @@ for _, g in { R * cf(0, 19.8, 4.6), R * cf(0, 19.8, 5.4) * CFrame.Angles(0, math
 	Predios.letreiro(hall, g, 25, 3.2, texto("plaza.hall"), "plaza.hall")
 end
 for x = -12, 12, 3 do
-	P.bola(hall, 0.7, R * cf(x, 22.2, 5), C.laranja, M.Neon, "Bulb")
+	P.noturna(P.bola(hall, 0.7, R * cf(x, 22.2, 5), C.laranja, M.Neon, "Bulb"))
 end
 Predios.hamburguer(hall, R * cf(0, 22, 5), 1.5)
 
@@ -349,7 +350,7 @@ local function lote(n)
 		local p = g * cf(s * 11, 0, -h)
 		P.bloco(pasta, v3(2.4, 6, 2.4), p * cf(0, 3, 0), C.tijolo, M.Brick, "GatePillar", true)
 		P.bloco(pasta, v3(3, 0.5, 3), p * cf(0, 6.2, 0), C.guia, M.Concrete, "GatePillar")
-		local vidro = P.bloco(pasta, v3(1.1, 1.4, 1.1), p * cf(0, 7.2, 0), C.quente, M.Neon, "Bulb")
+		local vidro = P.noturna(P.bloco(pasta, v3(1.1, 1.4, 1.1), p * cf(0, 7.2, 0), C.quente, M.Neon, "Bulb"))
 		P.bloco(pasta, v3(1.7, 0.25, 1.7), p * cf(0, 8, 0), C.preto, M.Metal, "GatePillar")
 		P.luz(vidro, 16, 1)
 	end
@@ -455,6 +456,10 @@ local function chao(x, z)
 	end
 	if math.abs(lx) < PATIO.X / 2 + 2 and lz > -METADE - PATIO.Z - 2 and lz < -METADE + 1 then
 		return 0, "Ground"
+	end
+	-- passagem do lote para o frigorífico: sem capim alto, para ver o boi e as caixas de carne
+	if math.abs(lx) < 28 and lz > LADO / 2 - 4 and lz < LADO / 2 + (if math.abs(lx) < 21 then 2.01 else 14) then
+		return 0, if math.abs(lx) < 8 + borda then "Ground" else "LeafyGrass"
 	end
 	if math.abs(lx) < 21 and lz > LADO / 2 + 2 and lz < METADE + 36 then
 		return 0, if lz < METADE + 11 then "Pavement" else "Ground"
@@ -595,18 +600,21 @@ local function codigo(pai, caminho, nome, classe, onde)
 end
 local RS = jogo:GetService("ReplicatedStorage")
 Moldes.montar(P.pasta(RS, "Moldes"), Catalogo, Numeros, texto)
+Itens(P.pasta(RS, "Itens"))
 local comp, cliente = P.pasta(RS, "Compartilhado"), P.pasta(RS, "Cliente")
-for _, nome in { "Mapa", "Numeros", "Textos", "Catalogo", "Planta" } do
+for _, nome in { "Mapa", "Numeros", "Textos", "Catalogo", "Planta", "Caminho", "Tarefas", "Relogio" } do
 	codigo(comp, `ReplicatedStorage/Compartilhado/{nome}.luau`, nome, "ModuleScript")
 end
-for _, nome in { "Ui", "Construir" } do
+for _, nome in { "Ui", "Ceu", "Construir", "Canal", "Sons", "Ferramentas", "Gestos", "Trabalho" } do
 	codigo(cliente, `ReplicatedStorage/Cliente/{nome}.luau`, nome, "ModuleScript")
 end
-for _, nome in { "Cenario", "Jogo" } do
+for _, nome in { "Cenario", "Jogo", "Gente", "Producao" } do
 	codigo(cliente, `ReplicatedStorage/Cliente/{nome}.client.luau`, nome, "Script", "Client")
 end
 local servidor = P.pasta(jogo:GetService("ServerScriptService"), "Servidor")
-codigo(servidor, "ServerScriptService/Servidor/Obra.luau", "Obra", "ModuleScript")
+for _, nome in { "Obra", "Salao", "Cozinha", "Figurantes" } do
+	codigo(servidor, `ServerScriptService/Servidor/{nome}.luau`, nome, "ModuleScript")
+end
 for _, nome in { "Barreiras", "Lotes" } do
 	codigo(servidor, `ServerScriptService/Servidor/{nome}.server.luau`, nome, "Script", "Server")
 end

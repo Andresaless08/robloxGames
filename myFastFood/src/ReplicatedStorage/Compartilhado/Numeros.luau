@@ -2,9 +2,13 @@
 -- Tempo ate a fama 5.0 no simulador: 13.5 h
 return table.freeze({
 	famaInicial = 0.1,
-	clientesPorPonto = 20,
-	famaAumento = 11,
+	famaXp = { 10, 12, 15, 20, 25 },
+	famaPrimeiro = 200,
+	famaAumento = 13.2,
 	famaPerda = 0.5,
+	esperaTriste = { 120, 75, 60, 50, 40 },
+	esperaFurioso = { 240, 150, 120, 100, 80 },
+	famaTriste = 50,
 	chegamComeco = 5,
 	chegamMaximo = 55,
 	valorPedido = { 14, 20, 32, 60, 120 },

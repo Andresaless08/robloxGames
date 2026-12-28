@@ -4,8 +4,10 @@
 // "Fama" nas listas = nota que libera cada melhoria (0.1 a 5.0).
 (function (raiz) {
   const PADRAO = {
-    // fama: sobe 0.1 a cada tantos clientes atendidos; cliente sem atendimento atrapalha
-    famaInicial: 0.1, clientesPorPonto: 20, famaAumento: 11, famaPerda: 0.5,
+    // fama: cada cliente feliz da XP, mais XP quanto maior a fama; quem espera demais atrapalha
+    famaInicial: 0.1, famaXp: [10, 12, 15, 20, 25], famaPrimeiro: 200, famaAumento: 13.2, famaPerda: 0.5,
+    // humor (so no jogo): segundos de espera ate ficar triste e ate ficar furioso, com fama 0, 1, 2, 3 e 4
+    esperaTriste: [120, 75, 60, 50, 40], esperaFurioso: [240, 150, 120, 100, 80], famaTriste: 50,
     chegamComeco: 5, chegamMaximo: 55,
     valorPedido: [14, 20, 32, 60, 120],
     dinheiroInicial: 60,
@@ -232,7 +234,7 @@ Robô do salão e delivery; 4.9; 600000; 10; 5`,
         continue;
       }
       if (cincoEm !== null && !alvo) break;
-      const dinheiro = atende * lucro(), fama = atende - p.famaPerda * Math.max(0, c.clientes - e.pedidosMais - atende);
+      const dinheiro = atende * lucro(), fama = p.famaXp[fase(e)] * (atende - p.famaPerda * Math.max(0, c.clientes - e.pedidosMais - atende));
       if (!(dinheiro > 0)) return erro("O restaurante não ganha dinheiro com estes números.");
       if (!alvo) {
         parado += PASSO;
@@ -241,7 +243,7 @@ Robô do salão e delivery; 4.9; 600000; 10; 5`,
       minuto += PASSO; e.minuto = minuto; caixa += dinheiro * PASSO;
       if (cincoEm !== null) continue;
       pontos = Math.max(0, pontos + fama * PASSO);
-      for (let pede; cincoEm === null && pontos >= (pede = p.clientesPorPonto * (1 + p.famaAumento / 100) ** ponto);) {
+      for (let pede; cincoEm === null && pontos >= (pede = p.famaPrimeiro * (1 + p.famaAumento / 100) ** ponto);) {
         pontos -= pede; ponto++;
         const nova = ponto >= passos ? 5 : Math.round((p.famaInicial + ponto / 10) * 10) / 10;
         if (nova >= 5 || Math.floor(nova + QUASE) > fase(e)) {

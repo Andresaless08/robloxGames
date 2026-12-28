@@ -74,9 +74,9 @@ function Campo.canteiro(pai, g, lado, tipo, plantas)
 		local k = sorte(0.9, 1.12) * (if tipo == "trigo" then 1.25 else 1)
 		local giro = CFrame.Angles(0, sorte(0, 6.28), 0)
 		if tipo == "trigo" then
-			P.malha(m, "Wheat", "134789666093123", "138076751508639", v3(1.4, 2.206, 0.884), k, topo * cf(x, 0.3 + 1.1 * k, z) * giro)
+			P.malha(m, "Wheat" .. i + 1, "134789666093123", "138076751508639", v3(1.4, 2.206, 0.884), k, topo * cf(x, 0.3 + 1.1 * k, z) * giro)
 		else
-			P.malha(m, "Corn", "79280937242698", "131942910862699", v3(2.6, 4.03, 2.419), k, topo * cf(x, 0.3 + 2 * k, z) * giro)
+			P.malha(m, "Corn" .. i + 1, "79280937242698", "131942910862699", v3(2.6, 4.03, 2.419), k, topo * cf(x, 0.3 + 2 * k, z) * giro)
 		end
 	end
 	return m
@@ -118,8 +118,8 @@ function Campo.curral(pai, g, lado, vacas)
 			P.bloco(m, v3(0.16, 1.56, 1.76), g * cf(-h + 2.6 + f[1] + x, f[2] + 0.2, h - 4.6), rgb(110, 92, 50), M.Fabric, "Corda")
 		end
 	end
-	for _, p in vacas do
-		P.malha(m, "Cow", "120358734712544", "77155392276945", v3(2.61, 4.549, 6), 0.95, g * cf(p[1], 0.27 + 2.16, p[2]) * CFrame.Angles(0, rad(p[3]), 0))
+	for i, p in vacas do
+		P.malha(m, "Cow" .. i, "120358734712544", "77155392276945", v3(2.61, 4.549, 6), 0.95, g * cf(p[1], 0.27 + 2.16, p[2]) * CFrame.Angles(0, rad(p[3]), 0))
 	end
 	return m
 end
@@ -219,7 +219,7 @@ function Campo.lampiao(pai, g, comLuz)
 	local m = P.modelo(pai, "Lamp")
 	P.empe(m, 1.5, 0.7, g * cf(0, 0.35, 0), C.guia, M.Brick)
 	P.empe(m, 0.55, 8, g * cf(0, 4, 0), C.madeiraEscura, M.Wood, nil, true)
-	local vidro = P.bloco(m, v3(1, 1.4, 1), g * cf(0, 8.6, 0), C.quente, M.Neon, "Bulb")
+	local vidro = P.noturna(P.bloco(m, v3(1, 1.4, 1), g * cf(0, 8.6, 0), C.quente, M.Neon, "Bulb"))
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			P.bloco(m, v3(0.15, 1.5, 0.15), g * cf(sx * 0.6, 8.6, sz * 0.6), C.preto, M.Metal)

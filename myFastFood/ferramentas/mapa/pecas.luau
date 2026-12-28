@@ -110,6 +110,13 @@ function P.luz(pai, alcance, brilho, cor)
 	return l
 end
 
+-- lâmpada que só acende à noite (o cliente cuida, em Ceu.luau)
+function P.noturna(peca)
+	peca.Material = M.SmoothPlastic
+	peca:AddTag("NightLight")
+	return peca
+end
+
 -- Texto numa face. `codigo` é a chave de Textos.luau; o inglês fica escrito e o cliente traduz.
 function P.escrever(peca, face, texto, cor, codigo: string?, fonte)
 	local tela = Instance.new("SurfaceGui")

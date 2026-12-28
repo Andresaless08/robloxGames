@@ -8,15 +8,15 @@
 
 | Etapa | O que entrega | Situação |
 |---|---|---|
-| 1 | Mapa, construção, clientes e garçom | **Em andamento**: faltam clientes e garçom |
-| 2 | Fazer o hambúrguer, do campo ao balcão | Não começou |
+| 1 | Mapa, construção, clientes e garçom | **Pronta** (falta testar em celular de verdade) |
+| 2 | Fazer o hambúrguer, do campo ao balcão | **Pronta** (falta testar com 2 jogadores de verdade) |
 | 3 | Fama até 1.0, compras, funcionários e salvamento | Não começou |
 | 4 | Primeiros 10 minutos e amigo ajudando | Não começou |
 | 5 | Teste com crianças | Não começou |
 | 6 | Fama até 3.0, bicicleta, van, veículos e ranking | Não começou |
 | 7 | Fama até 5.0, caminhão e robôs | Não começou |
 
-**Próximo passo:** clientes e garçom (etapa 1).
+**Próximo passo:** fama, compras, funcionários e salvamento (etapa 3).
 
 ## Para você, agora 👤
 
@@ -24,7 +24,7 @@
 - [ ] Jogar no celular e ver se roda liso e se os botões são bons de apertar
 - [ ] Dizer o que achou do visual e do jeito de construir
 - [ ] Limitar o jogo a 6 jogadores por servidor, em create.roblox.com
-- [ ] Decidir se mando este projeto para o GitHub (ainda está só no seu computador)
+- [x] Projeto enviado para o GitHub (28/12/2026)
 
 ## Decisões que faltam 👤
 
@@ -54,6 +54,7 @@
 - [x] Cerca alta entre os lotes; nenhum veículo passa do estacionamento
 - [x] Árvores realistas, nenhuma na área de construir
 - [x] Placas em inglês e português
+- [x] Dia e noite, só de enfeite: 12 horas em 2 minutos, noite das 8pm às 5am, relógio de hora em hora e lampiões que acendem no escuro (decisão do dono, 28/12/2026)
 
 **Construção**
 - [x] Pegar um lote livre e receber a lanchonete e a fazenda do começo
@@ -65,35 +66,43 @@
 - [x] Só o dono constrói no lote
 
 **Clientes e garçom**
-- [ ] Clientes chegam pela estrada em grupos de 1 a 4
-- [ ] Entram, acham uma mesa livre, sentam e pedem
-- [ ] Garçom leva o pedido e limpa a mesa
-- [ ] Cliente come, paga e vai embora
-- [ ] Cliente desiste se demorar demais
-- [ ] Todos desviam de paredes e móveis, em qualquer planta
-- [ ] Testar em 5 plantas diferentes
+- [x] Clientes chegam pela estrada em grupos de 1 a 4
+- [x] Entram, acham uma mesa livre, sentam e pedem; sem mesa, esperam na calçada
+- [x] Garçom leva o pedido e limpa a mesa
+- [x] Cliente come, paga e vai embora
+- [x] Cliente não desiste: com a demora fica triste e depois furioso, de rosto vermelho e soltando fumaça (decisão do dono, 28/12/2026)
+- [x] Paciência bem longa até a fama 0.9
+- [x] Todos desviam de paredes e móveis
+- [x] Testado em 6 plantas diferentes (simulação) e no Studio
+- [x] Aviso quando falta mesa ou mesa de montagem
+
+Por enquanto o garçom é grátis (etapa 3).
 
 ## Etapa 2: fazer o hambúrguer
 
 **Pão**
-- [ ] Colher trigo; o campo cresce de novo
-- [ ] Moer o trigo no moinho
-- [ ] Sovar na mesa de massa
-- [ ] Assar no forno e guardar no armário de pães
+- [x] Colher trigo; o campo cresce de novo
+- [x] Moer o trigo no moinho
+- [x] Sovar na mesa de massa
+- [x] Assar no forno e guardar no armário de pães
 
 **Carne**
-- [ ] Colher milho e encher o cocho
-- [ ] Comprar bezerro, que come e cresce
-- [ ] Boi vai sozinho ao frigorífico (nada de abate à vista)
-- [ ] Pegar as caixas de carne, moer e guardar na geladeira
-- [ ] Fritar
+- [x] Colher milho e encher o cocho
+- [x] Comprar bezerro, que come e cresce
+- [x] Boi vai sozinho ao frigorífico (nada de abate à vista)
+- [x] Pegar as caixas de carne, moer e guardar na geladeira
+- [x] Fritar
 
 **Servir**
-- [ ] Montar o hambúrguer e pôr no balcão
-- [ ] Servir, receber o dinheiro e limpar a mesa
-- [ ] Mostrar o que a pessoa está carregando
-- [ ] Bezerro de graça para quem ficou sem gado e sem dinheiro 💡
-- [ ] Testar 2 restaurantes ao mesmo tempo, sem misturar dinheiro nem estoque
+- [x] Montar o hambúrguer e pôr no balcão
+- [x] Servir, receber o dinheiro e limpar a mesa (o garçom faz, e o jogador também pode)
+- [x] Mostrar o que a pessoa está carregando: nas costas e na tela, até 5 de um tipo
+- [x] Seta e frase com o próximo passo, e etiquetas com o estoque em cima das máquinas
+- [x] Itens, ícones, gestos e sons do Último Hambúrguer
+- [x] Bezerro de graça para quem ficou sem gado, sem carne e sem dinheiro 💡
+- [x] 2 restaurantes ao mesmo tempo, sem misturar dinheiro nem estoque (simulação)
+- [ ] O mesmo com 2 jogadores de verdade no servidor
+- [ ] Ouvir os sons e dizer se algum está alto ou baixo 👤
 
 ## Etapa 3: fama até 1.0, compras e salvamento
 
@@ -103,7 +112,7 @@
 - [ ] Tirar os $5.000 de teste e começar com $60
 
 **Fama**
-- [ ] Fama sobe de 0.1 em 0.1 atendendo clientes
+- [ ] Fama sobe de 0.1 em 0.1 com o XP dos clientes: feliz dá inteiro, triste metade, furioso nada; mais fama dá mais XP (a conta já está pronta)
 - [ ] Mostrar a fama na tela e em cima do restaurante
 - [ ] Mais fama traz mais clientes
 

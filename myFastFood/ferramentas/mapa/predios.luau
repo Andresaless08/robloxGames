@@ -38,7 +38,7 @@ end
 
 function Predios.arandela(pai, g, comLuz)
 	P.bloco(pai, v3(0.25, 0.25, 1.1), g * cf(0, 0.7, -0.5), C.preto, M.Metal, "Arandela")
-	local vidro = P.bloco(pai, v3(0.7, 1, 0.7), g * cf(0, 0, -1), C.quente, M.Neon, "Lampada")
+	local vidro = P.noturna(P.bloco(pai, v3(0.7, 1, 0.7), g * cf(0, 0, -1), C.quente, M.Neon, "Lampada"))
 	P.bloco(pai, v3(1.1, 0.2, 1.1), g * cf(0, 0.6, -1), C.preto, M.Metal, "Arandela")
 	if comLuz then
 		P.luz(vidro, 14, 1)
@@ -220,7 +220,7 @@ function Predios.lanchonete(pai, g)
 	end
 	letreiro(pai, g * cf(0, ALT + 4.6, -Z), 20, 3.4, "MY FAST FOOD", "game.name")
 	for x = -10, 10, 2.5 do
-		P.bola(pai, 0.55, g * cf(x, ALT + 6.9, -Z - 0.2), C.quente, M.Neon, "Lampada")
+		P.noturna(P.bola(pai, 0.55, g * cf(x, ALT + 6.9, -Z - 0.2), C.quente, M.Neon, "Lampada"))
 	end
 	Predios.hamburguer(pai, g * cf(0, ALT + 7.1, -Z + 0.2), 0.62)
 
@@ -351,6 +351,8 @@ function Predios.frigorifico(pai, g)
 			P.bloco(m, v3(1.4, 1.2, 1.4), g * cf(s * 19.5 + c[1], c[2], c[3]), rgb(192, 148, 96), M.WoodPlanks, "Caixa")
 		end
 	end
+	-- estrado onde o jogo põe as caixas de carne prontas (Tarefas.DOCA)
+	b(-0.1, 3.7, 0, 0.35, -4, -1, C.madeira, M.WoodPlanks)
 	return m
 end
 

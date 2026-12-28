@@ -48,6 +48,8 @@ local LISTA: { [string]: { en: string, pt: string? } } = {
 	["build.no_money"] = { en = "You need ${n}", pt = "Você precisa de ${n}" },
 	["build.limit"] = { en = "You have the maximum for your fame", pt = "Você já tem o máximo para a sua fama" },
 	["build.blocked"] = { en = "Customers can't reach {n} item(s)", pt = "Ninguém consegue chegar a {n} item(ns)" },
+	["salon.no_station"] = { en = "Place your Burger station to open", pt = "Coloque a mesa de montagem para abrir" },
+	["salon.no_table"] = { en = "Place a table so customers can sit", pt = "Coloque uma mesa para os clientes sentarem" },
 	["tab.walls"] = { en = "Walls", pt = "Paredes" },
 	["tab.floors"] = { en = "Floors", pt = "Pisos" },
 	["tab.tables"] = { en = "Tables", pt = "Mesas" },
@@ -76,12 +78,52 @@ local LISTA: { [string]: { en: string, pt: string? } } = {
 	["item.mill"] = { en = "Mill", pt = "Moinho" },
 	["item.pen"] = { en = "Cattle pen", pt = "Curral" },
 
+	["job.colher_trigo"] = { en = "Harvest wheat", pt = "Colher trigo" },
+	["job.colher_milho"] = { en = "Harvest corn", pt = "Colher milho" },
+	["job.guardar_trigo"] = { en = "Put wheat in", pt = "Pôr o trigo" },
+	["job.pegar_farinha"] = { en = "Take flour", pt = "Pegar farinha" },
+	["job.por_farinha"] = { en = "Put flour", pt = "Pôr farinha" },
+	["job.sovar"] = { en = "Knead dough", pt = "Sovar a massa" },
+	["job.tirar_pao"] = { en = "Take buns out", pt = "Tirar pão" },
+	["job.por_milho"] = { en = "Feed corn", pt = "Pôr milho" },
+	["job.comprar_bezerro"] = { en = "Buy calf (${n})", pt = "Comprar bezerro (${n})" },
+	["job.bezerro_gratis"] = { en = "Free calf", pt = "Bezerro grátis" },
+	["job.pegar_carne"] = { en = "Take beef", pt = "Pegar carne" },
+	["job.moer"] = { en = "Grind beef", pt = "Moer a carne" },
+	["job.fritar"] = { en = "Fry patties", pt = "Fritar" },
+	["job.montar"] = { en = "Make a burger", pt = "Montar hambúrguer" },
+	["job.pegar_lanche"] = { en = "Take burgers", pt = "Pegar hambúrgueres" },
+	["job.devolver_lanche"] = { en = "Put back", pt = "Devolver" },
+	["job.servir"] = { en = "Serve", pt = "Servir" },
+	["job.limpar"] = { en = "Clean table", pt = "Limpar a mesa" },
+	["job.moved"] = { en = "Stay close until it's done", pt = "Fique perto até terminar" },
+	["item.dock"] = { en = "Meat plant", pt = "Frigorífico" },
+	["kitchen.missing"] = { en = "Place your {item}", pt = "Coloque no lote: {item}" },
+	["guide.wheat"] = { en = "Buns are over! Harvest wheat", pt = "Acabou o pão! Colha trigo" },
+	["guide.mill"] = { en = "Take the wheat to the mill", pt = "Leve o trigo ao moinho" },
+	["guide.flour"] = { en = "Get the flour at the mill", pt = "Pegue a farinha no moinho" },
+	["guide.dough"] = { en = "Put the flour on the dough table", pt = "Ponha a farinha na mesa de massa" },
+	["guide.knead"] = { en = "Knead the dough", pt = "Sove a massa" },
+	["guide.oven"] = { en = "Buns are ready! Take them out", pt = "O pão assou! Tire do forno" },
+	["guide.corn"] = { en = "Your cattle is hungry! Harvest corn", pt = "O gado está com fome! Colha milho" },
+	["guide.feed"] = { en = "Take the corn to the cattle pen", pt = "Leve o milho ao curral" },
+	["guide.calf"] = { en = "Get a calf at the cattle pen", pt = "Compre um bezerro no curral" },
+	["guide.beef"] = { en = "Beef is ready at the meat plant", pt = "A carne está pronta no frigorífico" },
+	["guide.grinder"] = { en = "Take the beef to the grinder", pt = "Leve a carne ao moedor" },
+	["guide.fry"] = { en = "Fry the patties", pt = "Frite a carne" },
+	["guide.assemble"] = { en = "Make a burger!", pt = "Monte um hambúrguer!" },
+	["guide.serve"] = { en = "Serve the customers", pt = "Sirva os clientes" },
+
 	["skill.strength"] = { en = "Strength", pt = "Força" },
 	["skill.agility"] = { en = "Agility", pt = "Agilidade" },
 }
 
 function Textos.idiomaDe(locale: string): Idioma
 	return if string.sub(string.lower(locale), 1, 2) == "pt" then "pt" else "en"
+end
+
+function Textos.tem(codigo: string): boolean
+	return LISTA[codigo] ~= nil
 end
 
 -- Textos.t("lot.owner", "pt", { name = "Ana" })
