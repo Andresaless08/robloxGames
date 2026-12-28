@@ -1,0 +1,588 @@
+﻿pt;en;onde
+Colhendo trigo...;Harvesting wheat...;ReplicatedStorage/Cliente/Gestos.luau:12
+Colhendo milho...;Harvesting corn...;ReplicatedStorage/Cliente/Gestos.luau:12
+Colocando para fritar...;Putting it on to fry...;ReplicatedStorage/Cliente/Gestos.luau:13
+Guardar trigo;Store wheat;ReplicatedStorage/Cliente/Interacao.luau:71 ServerScriptService/Servidor/partida/Cozinha.luau:215
+Pegar farinha;Take flour;ReplicatedStorage/Cliente/Interacao.luau:73 ServerScriptService/Servidor/lobby/Treino.luau:156
+Tirar pão;Take out buns;ReplicatedStorage/Cliente/Interacao.luau:80
+Pôr farinha;Add flour;ReplicatedStorage/Cliente/Interacao.luau:86
+VOVÔ;GRANDPA;ReplicatedStorage/Cliente/telas/Abertura.luau:64
+Português;;ReplicatedStorage/Cliente/telas/Ajustes.luau:91
+Média;Medium;ReplicatedStorage/Cliente/telas/Ajustes.luau:116
+Baixa deixa o jogo mais leve no celular.;Low makes the game lighter on phones.;ReplicatedStorage/Cliente/telas/Ajustes.luau:122
+ESCOLHA SUA CLASSE;CHOOSE YOUR CLASS;ReplicatedStorage/Cliente/telas/Classes.luau:47
+Compre uma vez e troque quando quiser. O bônus vale para o que você faz.;Buy once and switch whenever you like. The bonus applies to what you do.;ReplicatedStorage/Cliente/telas/Classes.luau:54
+SUAS CLASSES • {fichas} FICHAS;YOUR CLASSES • {f} TOKENS;ReplicatedStorage/Cliente/telas/Classes.luau:89
+SUA CLASSE ✔;YOUR CLASS ✔;ReplicatedStorage/Cliente/telas/Classes.luau:96
+toque para usar;tap to use;ReplicatedStorage/Cliente/telas/Classes.luau:97
+TOQUE DE NOVO;TAP AGAIN;ReplicatedStorage/Cliente/telas/Classes.luau:98
+FUNCIONÁRIOS;STAFF;ReplicatedStorage/Cliente/telas/Funcionarios.luau:51
+"Contratou, fica até o fim! Diária toda manhã; cada um a mais encarece. Caixa: $ {dinheiro}";"Hire them and they stay until the end! Daily wage every morning; each extra hire costs more. Cash: $ {d}";ReplicatedStorage/Cliente/telas/Funcionarios.luau:107
+Os funcionários chegam a partir do dia {regras.liberaNoDia}.;Staff arrive from day {d}.;ReplicatedStorage/Cliente/telas/Funcionarios.luau:108 ServerScriptService/Servidor/partida/Funcionarios.luau:623
+{n}º nível {nivel} → {nivel + 1}  ${proximo.custo};#{n}: level {a} → {b}  ${c};ReplicatedStorage/Cliente/telas/Funcionarios.luau:130
+{n}º nível {nivel} (máximo);#{n}: level {a} (max);ReplicatedStorage/Cliente/telas/Funcionarios.luau:133
+Começo;Start;ReplicatedStorage/Cliente/telas/Hud.luau:15
+Pão;Bun;ReplicatedStorage/Cliente/telas/Hud.luau:16 ReplicatedStorage/Cliente/telas/Hud.luau:22 ReplicatedStorage/Cliente/telas/Melhorias.luau:16
+Carne frita;Fried patty;ReplicatedStorage/Cliente/telas/Hud.luau:23
+Faltam hoje;Left today;ReplicatedStorage/Cliente/telas/Hud.luau:27 ReplicatedStorage/Cliente/telas/Hud.luau:256
+Vaca pronta;Cow ready;ReplicatedStorage/Cliente/telas/Hud.luau:29
+No caminhão;On the truck;ReplicatedStorage/Cliente/telas/Hud.luau:252
+Dia feito;Day done;ReplicatedStorage/Cliente/telas/Hud.luau:256
+Siga a seta e suba em um caminhão;Follow the arrow and hop on a truck;ReplicatedStorage/Cliente/telas/Lobby.luau:19
+COMEÇAR;START;ReplicatedStorage/Cliente/telas/Lobby.luau:61
+VOLTAR PARA A PARTIDA;BACK TO THE GAME;ReplicatedStorage/Cliente/telas/Lobby.luau:71
+CAMINHÃO {indice};TRUCK {n};ReplicatedStorage/Cliente/telas/Lobby.luau:90
+vaga livre;open seat;ReplicatedStorage/Cliente/telas/Lobby.luau:93
+Saindo em {contagem};Leaving in {n};ReplicatedStorage/Cliente/telas/Lobby.luau:105
+"Aperte Começar em {equipe:GetAttribute(""Prazo"") or 0}s";Press Start in {n}s;ReplicatedStorage/Cliente/telas/Lobby.luau:107
+"Esperando o líder ({equipe:GetAttribute(""Prazo"") or 0}s)";Waiting for the leader ({n}s);ReplicatedStorage/Cliente/telas/Lobby.luau:109
+SÓ AMIGOS;FRIENDS ONLY;ReplicatedStorage/Cliente/telas/Lobby.luau:112
+ABERTA PARA TODOS;OPEN TO ALL;ReplicatedStorage/Cliente/telas/Lobby.luau:112
+Amanhã;Tomorrow;ReplicatedStorage/Cliente/telas/Manha.luau:38
+Abre quando o relógio zerar;Opens when the clock hits zero;ReplicatedStorage/Cliente/telas/Manha.luau:102
+Caixa negativo (tira fama).\nO banco oferece ${Config.Emprestimo.valor} agora e cobra ${Config.Emprestimo.devolve} em {Config.Emprestimo.prazo} dias. Só uma vez!;"Negative cash (costs fame).
+The bank offers ${a} now and charges ${b} in {c} days. One time only!";ReplicatedStorage/Cliente/telas/Manha.luau:111
+LOJA DO DIA;TODAY'S SHOP;ReplicatedStorage/Cliente/telas/Manha.luau:168
+Carne para os pedidos de hoje: {p.carneHoje} de {p.faltaHoje}\nCarne para depois de amanhã: {p.carneDepois} de {p.dias[3].pedidos};"Meat for today's orders: {a} of {b}
+Meat for the day after tomorrow: {c} of {d}";ReplicatedStorage/Cliente/telas/Manha.luau:177
++{n} amanhã ✔;+{n} tomorrow ✔;ReplicatedStorage/Cliente/telas/Manha.luau:193
+chega amanhã;arrives tomorrow;ReplicatedStorage/Cliente/telas/Manha.luau:193
+{Config.Gado.carnePorVaca} carnes em {tempo(Config.Gado.segundosParaCrescer)};{a} patties in {b};ReplicatedStorage/Cliente/telas/Manha.luau:214
+{caben[nf]} → {caben[nf + 1]} pães por fornada;{a} → {b} buns per batch;ReplicatedStorage/Cliente/telas/Manha.luau:235
+{caben[nf]} pães por fornada;{a} buns per batch;ReplicatedStorage/Cliente/telas/Manha.luau:235
+nível {nf} de {#caben};level {a} of {b};ReplicatedStorage/Cliente/telas/Manha.luau:236
+✔ no máximo;✔ maxed out;ReplicatedStorage/Cliente/telas/Manha.luau:236 ReplicatedStorage/Cliente/telas/Manha.luau:244
+{tempos[nm]}s → {tempos[nm + 1]}s por carne;{a}s → {b}s per patty;ReplicatedStorage/Cliente/telas/Manha.luau:243
+{tempos[nm]}s por carne;{a}s per patty;ReplicatedStorage/Cliente/telas/Manha.luau:243
+nível {nm} de {#tempos};level {a} of {b};ReplicatedStorage/Cliente/telas/Manha.luau:244
++${Config.Aparelhos.refrigerante.copo} por copo;+${a} per cup;ReplicatedStorage/Cliente/telas/Manha.luau:252
+máquina nova;new machine;ReplicatedStorage/Cliente/telas/Manha.luau:253
+os clientes se servem;customers serve themselves;ReplicatedStorage/Cliente/telas/Manha.luau:261
+compre antes o refri;buy the soda machine first;ReplicatedStorage/Cliente/telas/Manha.luau:262
+todo pedido leva copo;every order comes with a cup;ReplicatedStorage/Cliente/telas/Manha.luau:262
+Preço;Price;ReplicatedStorage/Cliente/telas/Melhorias.luau:21
+Valem para sempre. Cada dia sobrevivido dá algumas Fichas.;They last forever. Each day you survive earns some Tokens.;ReplicatedStorage/Cliente/telas/Melhorias.luau:77
+SUAS MELHORIAS • {fichas} FICHAS;YOUR UPGRADES • {f} TOKENS;ReplicatedStorage/Cliente/telas/Melhorias.luau:107
+sanduíche a ${Config.Preco.sanduiche + (Config.Melhorias.preco[nivel] or 0)} (equipe);burger at ${a} (team);ReplicatedStorage/Cliente/telas/Melhorias.luau:117
+leva {Formulas.capacidade(jogador, nome)} por vez;carries {a} at a time;ReplicatedStorage/Cliente/telas/Melhorias.luau:119
+nível {nivel}/{#Config.Melhorias.custos};level {a}/{b};ReplicatedStorage/Cliente/telas/Melhorias.luau:124
+NO MÁXIMO ✔;MAXED OUT ✔;ReplicatedStorage/Cliente/telas/Melhorias.luau:124
+PRESENTE DA MIMOSA;MIMOSA'S GIFT;ReplicatedStorage/Cliente/telas/Presente.luau:48
+Na sua sala, sua equipe começa com +${valor} moedas.;In your room, your team starts with +${a} coins.;ReplicatedStorage/Cliente/telas/Presente.luau:54
+PEGAR PRESENTE;GET GIFT;ReplicatedStorage/Cliente/telas/Presente.luau:56 ReplicatedStorage/Cliente/telas/Presente.luau:86
+Está gostando? Me conta!;Enjoying it? Tell me!;ReplicatedStorage/Cliente/telas/Presente.luau:61
+O 👍 também fica na página do jogo, no Roblox.;Your 👍 also shows on the game page on Roblox.;ReplicatedStorage/Cliente/telas/Presente.luau:71
+PRESENTE PEGO ✔;GIFT CLAIMED ✔;ReplicatedStorage/Cliente/telas/Presente.luau:86
+A fama chegou a zero. Os clientes sumiram.;Fame hit zero. The customers are gone.;ReplicatedStorage/Cliente/telas/Relatorio.luau:16
+ver tudo ›;see all ›;ReplicatedStorage/Cliente/telas/Relatorio.luau:62
+Salários;Wages;ReplicatedStorage/Cliente/telas/Relatorio.luau:96
+Lucro do dia;Profit today;ReplicatedStorage/Cliente/telas/Relatorio.luau:98
+JOGAR DE NOVO;PLAY AGAIN;ReplicatedStorage/Cliente/telas/Relatorio.luau:117 ReplicatedStorage/Cliente/telas/Relatorio.luau:209
+CONTINUAR COM ROBUX;CONTINUE WITH ROBUX;ReplicatedStorage/Cliente/telas/Relatorio.luau:127
+FIM DO DIA {r.dia};END OF DAY {n};ReplicatedStorage/Cliente/telas/Relatorio.luau:138 ReplicatedStorage/Cliente/telas/Relatorio.luau:175
+Ninguém foi embora! {r.atendidos} vendidos;Nobody left! {n} sold;ReplicatedStorage/Cliente/telas/Relatorio.luau:143
+Vendidos {r.atendidos} • {foram} foram embora;Sold {a} • {b} left;ReplicatedStorage/Cliente/telas/Relatorio.luau:144
+-$ {r.salarios or 0};-$ {n};ReplicatedStorage/Cliente/telas/Relatorio.luau:149
+Foram embora: sem pão {p.pao} • sem carne {p.carne} • demora {p.demora};Left: no bun {a} • no meat {b} • too slow {c};ReplicatedStorage/Cliente/telas/Relatorio.luau:159
+Fama: atendidos +{r.famaGanha} • foram embora -{r.famaPerdida};Fame: served +{a} • left -{b};ReplicatedStorage/Cliente/telas/Relatorio.luau:161
+ • caixa negativo -{r.famaDivida}; • negative cash -{n};ReplicatedStorage/Cliente/telas/Relatorio.luau:163
+Caixa negativo: se continuar, perde fama.;Negative cash: if it continues, you lose fame.;ReplicatedStorage/Cliente/telas/Relatorio.luau:167
+Você ganhou {r.fichas} Fichas para as melhorias.;You earned {n} Tokens for upgrades.;ReplicatedStorage/Cliente/telas/Relatorio.luau:170
+VOCÊ SOBREVIVEU {Formulas.emDias(r.dias)};YOU SURVIVED {n};ReplicatedStorage/Cliente/telas/Relatorio.luau:187
+"{MOTIVOS_DE_DERROTA[r.motivo] or """"}\nSeu recorde: {Formulas.emDias(recorde)}\n\n";;ReplicatedStorage/Cliente/telas/Relatorio.luau:189
+Continuar dá +{reviver.fama} de fama e ${reviver.dinheiro} para a equipe;Continuing gives +{a} fame and ${b} for the team;ReplicatedStorage/Cliente/telas/Relatorio.luau:190
+, mas a partida sai do ranking.;, but the match leaves the ranking.;ReplicatedStorage/Cliente/telas/Relatorio.luau:191
+JOGAR DE NOVO ({votos}/{presentes});PLAY AGAIN ({a}/{b});ReplicatedStorage/Cliente/telas/Relatorio.luau:209
+Pular fase;Skip phase;ReplicatedStorage/Cliente/telas/Testes.luau:14
+Pular dia;Skip day;ReplicatedStorage/Cliente/telas/Testes.luau:15
+Tempo rápido;Fast time;ReplicatedStorage/Cliente/telas/Testes.luau:19
+jogar de novo;play again;ReplicatedStorage/Compartilhado/Config.luau:152 ServerScriptService/Servidor/partida/Partida.luau:49
+Segure o botão e despeje o milho no cocho;Hold the button and pour the corn into the trough;ReplicatedStorage/Compartilhado/Config.luau:173
+Mande a vaca pronta pro caminhão;Send the ready cow to the truck;ReplicatedStorage/Compartilhado/Config.luau:174
+Leve o trigo ao moinho;Take the wheat to the mill;ReplicatedStorage/Compartilhado/Config.luau:176
+Espere moer e pegue a farinha;Wait for it to grind and take the flour;ReplicatedStorage/Compartilhado/Config.luau:177
+Deixe a farinha na mesa de massa;Leave the flour on the dough table;ReplicatedStorage/Compartilhado/Config.luau:178
+Aperte de novo para sovar a massa;Press again to knead the dough;ReplicatedStorage/Compartilhado/Config.luau:179
+Espere assar e tire o pão do forno;Wait for it to bake and take the buns out of the oven;ReplicatedStorage/Compartilhado/Config.luau:180
+Agora a carne: moedor, fritadeira e montagem. O restaurante abre quando o relógio zerar.;Now the meat: grinder, fryer and assembly. The restaurant opens when the clock hits zero.;ReplicatedStorage/Compartilhado/Config.luau:182
+Agricultor de trigo;Wheat farmer;ReplicatedStorage/Compartilhado/Config.luau:198 ServerScriptService/Servidor/partida/Funcionarios.luau:50
+Colhe trigo 30% mais rápido e leva +2;Harvests wheat 30% faster and carries +2;ReplicatedStorage/Compartilhado/Config.luau:198
+Agricultor de milho;Corn farmer;ReplicatedStorage/Compartilhado/Config.luau:199 ServerScriptService/Servidor/partida/Funcionarios.luau:52
+Colhe milho 30% mais rápido e leva +2;Harvests corn 30% faster and carries +2;ReplicatedStorage/Compartilhado/Config.luau:199
+Leva +3 carnes por viagem;Carries +3 patties per trip;ReplicatedStorage/Compartilhado/Config.luau:200
+A fritura que você liga é 30% mais rápida;The frying you start is 30% faster;ReplicatedStorage/Compartilhado/Config.luau:201
+Forno 30% mais rápido e +2 pães e farinha;Oven 30% faster and +2 buns and flour;ReplicatedStorage/Compartilhado/Config.luau:202
+Cada clique monta 2 sanduíches;Each click assembles 2 burgers;ReplicatedStorage/Compartilhado/Config.luau:203
+Anda 8% mais rápido;Moves 8% faster;ReplicatedStorage/Compartilhado/Config.luau:204
+Limpa mesas 2 vezes mais rápido;Cleans tables 2 times faster;ReplicatedStorage/Compartilhado/Config.luau:205
+Colhe trigo e milho;Harvests wheat and corn;ReplicatedStorage/Compartilhado/Config.luau:248
+Pão, fritura e montagem;Buns, frying and assembly;ReplicatedStorage/Compartilhado/Config.luau:250
+Salão;Dining room;ReplicatedStorage/Compartilhado/Config.luau:251
+Atende e limpa as mesas;Serves and cleans the tables;ReplicatedStorage/Compartilhado/Config.luau:251
+Este foi o último hambúrguer que eu fiz aqui.;This was the last burger I made here.;ReplicatedStorage/Compartilhado/Config.luau:414
+Agora o restaurante é de vocês.;Now the restaurant is all yours.;ReplicatedStorage/Compartilhado/Config.luau:415
+Agora o restaurante é seu.;Now the restaurant is all yours.;ReplicatedStorage/Compartilhado/Config.luau:415
+Façam um bom trabalho e não deixem a fama chegar a zero.;Do a good job and don't let the fame hit zero.;ReplicatedStorage/Compartilhado/Config.luau:418
+Faça um bom trabalho e não deixe a fama chegar a zero.;Do a good job and don't let the fame hit zero.;ReplicatedStorage/Compartilhado/Config.luau:419
+Boa sorte!;Good luck!;ReplicatedStorage/Compartilhado/Config.luau:421
+Rota desconhecida: ;;ReplicatedStorage/Compartilhado/Rotas.luau:72
+Dona Mimosa;Mrs. Mimosa;ServerScriptService/Servidor/lobby/Cenario.luau:111
+só amigos;friends only;ServerScriptService/Servidor/lobby/Lobby.luau:88
+saindo em {math.ceil(equipe.contagem)};leaving in {n};ServerScriptService/Servidor/lobby/Lobby.luau:93
+Alguém saiu. Contagem cancelada.;Someone left. Countdown canceled.;ServerScriptService/Servidor/lobby/Lobby.luau:119
+Essa equipe já está partindo.;This team is already leaving.;ServerScriptService/Servidor/lobby/Lobby.luau:146
+Caminhonete cheia!;Truck is full!;ServerScriptService/Servidor/lobby/Lobby.luau:148
+Essa caminhonete não está disponível.;This truck is not available.;ServerScriptService/Servidor/lobby/Lobby.luau:163
+Essa equipe é só para amigos do líder.;This team is for the leader's friends only.;ServerScriptService/Servidor/lobby/Lobby.luau:165
+O caminhão não saiu. Suba de novo quando quiser começar.;The truck didn't leave. Hop on again when you want to start.;ServerScriptService/Servidor/lobby/Lobby.luau:180
+Não consegui te levar. Use o botão para tentar de novo.;I couldn't take you. Use the button to try again.;ServerScriptService/Servidor/lobby/Lobby.luau:213
+Não consegui levar a equipe. Tentem de novo.;I couldn't take the team. Try again.;ServerScriptService/Servidor/lobby/Lobby.luau:217
+Só o líder decide isso.;Only the leader decides that.;ServerScriptService/Servidor/lobby/Lobby.luau:236
+Não consegui voltar. Tente de novo.;I couldn't go back. Try again.;ServerScriptService/Servidor/lobby/Lobby.luau:265 ServerScriptService/Servidor/lobby/Lobby.luau:277 ServerScriptService/Servidor/partida/Servico.luau:298
+Essa partida já acabou.;That match is already over.;ServerScriptService/Servidor/lobby/Lobby.luau:270
+Voltando para a partida...;Going back to the game...;ServerScriptService/Servidor/lobby/Lobby.luau:275
+📅 MAIS DIAS;📅 MOST DAYS;ServerScriptService/Servidor/lobby/Mural.luau:20
+🎟 FICHAS GANHAS;🎟 TOKENS EARNED;ServerScriptService/Servidor/lobby/Mural.luau:20
+Ninguém ainda. Seja o primeiro!;Nobody yet. Be the first!;ServerScriptService/Servidor/lobby/Mural.luau:114
+Left Leg;;ServerScriptService/Servidor/lobby/Mural.luau:151
+Right Leg;;ServerScriptService/Servidor/lobby/Mural.luau:151
+MOEDOR DE CARNE;MEAT GRINDER;ServerScriptService/Servidor/lobby/Treino.luau:36
+MESA DE MONTAGEM;ASSEMBLY TABLE;ServerScriptService/Servidor/lobby/Treino.luau:38
+MOINHO DE TRIGO;WHEAT MILL;ServerScriptService/Servidor/lobby/Treino.luau:40
+MESA DE MASSA;DOUGH TABLE;ServerScriptService/Servidor/lobby/Treino.luau:41
+BALCÃO;COUNTER;ServerScriptService/Servidor/lobby/Treino.luau:43
+😋 Delícia!;😋 Yummy!;ServerScriptService/Servidor/lobby/Treino.luau:51
+🤩 Uau, que lanche!;🤩 Wow, what a burger!;ServerScriptService/Servidor/lobby/Treino.luau:51
+😂 Hahaha, bom demais!;😂 Haha, so good!;ServerScriptService/Servidor/lobby/Treino.luau:51
+🥰 Quero mais!;🥰 I want more!;ServerScriptService/Servidor/lobby/Treino.luau:51
+😎 Nota dez!;😎 Perfect ten!;ServerScriptService/Servidor/lobby/Treino.luau:51
+🥤 Glub glub!;🥤 Glug glug!;ServerScriptService/Servidor/lobby/Treino.luau:52
+😆 Que gelado!;😆 So cold!;ServerScriptService/Servidor/lobby/Treino.luau:52
+🤭 Fez cócegas!;🤭 It tickled!;ServerScriptService/Servidor/lobby/Treino.luau:52
+Pegar carne moída;Take ground meat;ServerScriptService/Servidor/lobby/Treino.luau:154
+Pegar carne frita;Take fried meat;ServerScriptService/Servidor/lobby/Treino.luau:155
+Pegar carne;Take meat;ServerScriptService/Servidor/lobby/Treino.luau:175 ServerScriptService/Servidor/partida/Transporte.luau:219
+Colher trigo;Harvest wheat;ServerScriptService/Servidor/lobby/Treino.luau:177
+Pegar o pão;Take the bun;ServerScriptService/Servidor/lobby/Treino.luau:186
+Forno ocupado;Oven busy;ServerScriptService/Servidor/lobby/Treino.luau:189
+Pôr a farinha;Add the flour;ServerScriptService/Servidor/lobby/Treino.luau:191
+Pegar o hambúrguer;Take the burger;ServerScriptService/Servidor/lobby/Treino.luau:195
+Montar o hambúrguer;Assemble the burger;ServerScriptService/Servidor/lobby/Treino.luau:198
+Deixar o pão;Leave the bun;ServerScriptService/Servidor/lobby/Treino.luau:204
+Entregar o hambúrguer;Hand over the burger;ServerScriptService/Servidor/lobby/Treino.luau:209
+Pegar refrigerante;Take a soda;ServerScriptService/Servidor/lobby/Treino.luau:213
+Jogar fora;Throw away;ServerScriptService/Servidor/lobby/Treino.luau:215
+O forno ainda está ocupado. Pegue o pão primeiro.;The oven is still busy. Take the bun out first.;ServerScriptService/Servidor/lobby/Treino.luau:290
+Entregue! Quando quiser, é só subir no caminhão.;Delivered! Whenever you want, just hop on the truck.;ServerScriptService/Servidor/lobby/Treino.luau:321
+Plof! Foi para o lixo.;Plop! Into the trash it went.;ServerScriptService/Servidor/lobby/Treino.luau:332
+Mapa não encontrado: ;;ServerScriptService/Servidor/Mapas.luau:13
+ (rode os scripts de ferramentas/);;ServerScriptService/Servidor/Mapas.luau:13
+Não achei ninguém chamado {nome}.;I couldn't find anyone named {n}.;ServerScriptService/Servidor/Moderacao.luau:75
+"Mais de um. Use o usuário: {table.concat(usuarios, "", "")}";More than one. Use the username: {n};ServerScriptService/Servidor/Moderacao.luau:83
+Não consegui salvar. Tente de novo.;I couldn't save. Try again.;ServerScriptService/Servidor/Moderacao.luau:99 ServerScriptService/Servidor/Oficina.luau:74 ServerScriptService/Servidor/Oficina.luau:114
+[Moderacao] {dono.Name} apagou do ranking {pessoa.usuario} ({pessoa.id}): {dias} dias, {fichas} Fichas ganhas;;ServerScriptService/Servidor/Moderacao.luau:103
+{pessoa.usuario} saiu do ranking (tinha {Formulas.emDias(dias)} e {fichas} Fichas ganhas).;{a} was removed from the ranking (had {b} and {c} Tokens earned).;ServerScriptService/Servidor/Moderacao.luau:104
+Escreva: /apagarrank nome;Write: /apagarrank name;ServerScriptService/Servidor/Moderacao.luau:119
+Força para carne;Strength for meat;ServerScriptService/Servidor/Oficina.luau:17
+Força para pão;Strength for buns;ServerScriptService/Servidor/Oficina.luau:18
+Força para trigo;Strength for wheat;ServerScriptService/Servidor/Oficina.luau:19
+Força para milho;Strength for corn;ServerScriptService/Servidor/Oficina.luau:20
+Preço do sanduíche;Burger price;ServerScriptService/Servidor/Oficina.luau:23
+Você já tem o nível máximo.;You already have the max level.;ServerScriptService/Servidor/Oficina.luau:51
+Fichas insuficientes.;Not enough Tokens.;ServerScriptService/Servidor/Oficina.luau:59
+Faltam {faltam} Fichas para {classe.nome}.;You need {a} more Tokens for {b}.;ServerScriptService/Servidor/Oficina.luau:116
+Classe comprada;Class bought;ServerScriptService/Servidor/Oficina.luau:119
+Sua classe;Your class;ServerScriptService/Servidor/Oficina.luau:119
+Presente pego! Crie uma equipe e comece com +${Config.Presente.dinheiro}.;Gift claimed! Create a team and start with +${n}.;ServerScriptService/Servidor/Oficina.luau:140
+Compre antes a máquina de refrigerante.;Buy the soda machine first.;ServerScriptService/Servidor/partida/Aparelhos.luau:45
+Já está no máximo.;Already at the max.;ServerScriptService/Servidor/partida/Aparelhos.luau:47
+NÍVEL ;LEVEL ;ServerScriptService/Servidor/partida/Bancadas.luau:210 ServerScriptService/Servidor/partida/Forno.luau:153
+pão;bun;ServerScriptService/Servidor/partida/Carregar.luau:24 ServerScriptService/Servidor/partida/Cozinha.luau:61
+Falta no mapa uma peça com a tag ;;ServerScriptService/Servidor/partida/Clientes.luau:102 ServerScriptService/Servidor/partida/Cozinha.luau:52 ServerScriptService/Servidor/partida/Fazenda.luau:113
+😒 Que mesa suja!;😒 What a dirty table!;ServerScriptService/Servidor/partida/Clientes.luau:539
+😒 Mesa suja!;😒 Dirty table!;ServerScriptService/Servidor/partida/Clientes.luau:694
+Ninguém na fila agora.;Nobody in line right now.;ServerScriptService/Servidor/partida/Clientes.luau:868
+Falta refrigerante! Encha os copos na máquina.;Out of soda! Fill the cups at the machine.;ServerScriptService/Servidor/partida/Clientes.luau:872
+Falta pão no armário!;No buns in the cabinet!;ServerScriptService/Servidor/partida/Clientes.luau:877
+Falta carne frita!;No fried meat!;ServerScriptService/Servidor/partida/Clientes.luau:878
+Monte os sanduíches na mesa de montagem!;Assemble the burgers at the assembly table!;ServerScriptService/Servidor/partida/Clientes.luau:879
+BALCÃO: {#fila} na fila\nentregue os pedidos aqui;"COUNTER: {n} in line
+hand over the orders here";ServerScriptService/Servidor/partida/Clientes.luau:1002
+pães;buns;ServerScriptService/Servidor/partida/Cozinha.luau:61
+PRONTO! {paes(prontos)}\ntire do forno;"READY! {n}
+take from the oven";ServerScriptService/Servidor/partida/Cozinha.luau:123
+FORNO\ntraga a farinha aqui;"OVEN
+bring the flour here";ServerScriptService/Servidor/partida/Cozinha.luau:125
+DEPÓSITO DE TRIGO\n{Estado.v.farinha} de farinha;"WHEAT STORAGE
+{n} flour";ServerScriptService/Servidor/partida/Cozinha.luau:135
+DEPÓSITO DE TRIGO\ntraga o trigo aqui;"WHEAT STORAGE
+bring the wheat here";ServerScriptService/Servidor/partida/Cozinha.luau:136
+FRITADEIRA\n{v.carneFrita} fritas na bandeja;"FRYER
+{n} fried on the tray";ServerScriptService/Servidor/partida/Cozinha.luau:170
+FRITADEIRA\n{v.carneNaDoca} carnes na geladeira;"FRYER
+{n} patties in the fridge";ServerScriptService/Servidor/partida/Cozinha.luau:172
+MOEDOR\n{v.carneNaDoca} carnes na geladeira;"GRINDER
+{n} patties in the fridge";ServerScriptService/Servidor/partida/Cozinha.luau:193
+Usar mesa de massa;Use dough table;ServerScriptService/Servidor/partida/Cozinha.luau:212
+Moer carne;Grind meat;ServerScriptService/Servidor/partida/Cozinha.luau:213
+Usar forno;Use oven;ServerScriptService/Servidor/partida/Cozinha.luau:217
+Fritar carne;Fry meat;ServerScriptService/Servidor/partida/Cozinha.luau:219
+Montar sanduíche;Assemble burger;ServerScriptService/Servidor/partida/Cozinha.luau:223
+A farinha está saindo...;The flour is coming out...;ServerScriptService/Servidor/partida/Cozinha.luau:256
+Traga trigo para o depósito.;Bring wheat to the storage.;ServerScriptService/Servidor/partida/Cozinha.luau:256
+Mãos cheias!;Hands full!;ServerScriptService/Servidor/partida/Cozinha.luau:261 ServerScriptService/Servidor/partida/Fazenda.luau:806 ServerScriptService/Servidor/partida/Transporte.luau:310
+Traga farinha para a mesa de massa.;Bring flour to the dough table.;ServerScriptService/Servidor/partida/Cozinha.luau:293
+O forno ainda tem pão. Tire o pão antes de sovar mais.;The oven still has buns. Take them out before kneading more.;ServerScriptService/Servidor/partida/Cozinha.luau:297
+A farinha vai para a mesa de massa.;The flour goes to the dough table.;ServerScriptService/Servidor/partida/Cozinha.luau:307
+O pão está assando... faltam {segundosQueFaltam(assando, Config.Producao.segundosPorFornada)}s;The bread is baking... {n}s left;ServerScriptService/Servidor/partida/Cozinha.luau:312
+A massa já vai para o forno.;The dough is already going to the oven.;ServerScriptService/Servidor/partida/Cozinha.luau:313
+Sove a massa na mesa de massa.;Knead the dough at the dough table.;ServerScriptService/Servidor/partida/Cozinha.luau:314
+Traga pão do forno para o armário.;Bring buns from the oven to the cabinet.;ServerScriptService/Servidor/partida/Cozinha.luau:326
+Traga a carne do caminhão para o moedor.;Bring the meat from the truck to the grinder.;ServerScriptService/Servidor/partida/Cozinha.luau:346
+Os dois cestos estão cheios.;Both baskets are full.;ServerScriptService/Servidor/partida/Cozinha.luau:366
+Falta carne moída na geladeira.;No ground meat in the fridge.;ServerScriptService/Servidor/partida/Cozinha.luau:372
+Falta pão no armário.;No buns in the cabinet.;ServerScriptService/Servidor/partida/Cozinha.luau:411
+Falta carne frita.;No fried meat.;ServerScriptService/Servidor/partida/Cozinha.luau:415
+MESA DE MASSA\n{Estado.v.farinhaNaMesa} de farinha;"DOUGH TABLE
+{n} flour";ServerScriptService/Servidor/partida/Cozinha.luau:452
+MESA DE MASSA\n{Estado.v.farinhaNaMesa} de farinha • forno ocupado;"DOUGH TABLE
+{n} flour • oven busy";ServerScriptService/Servidor/partida/Cozinha.luau:453
+ARMÁRIO DE PÃES\n{paes(Estado.v.pao)} guardados;"BUN CABINET
+{n} stored";ServerScriptService/Servidor/partida/Cozinha.luau:456
+MONTAGEM\n{paes(Estado.v.pao)} • {Estado.v.carneFrita} carnes fritas;"ASSEMBLY
+{a} • {b} fried patties";ServerScriptService/Servidor/partida/Cozinha.luau:459
+{NOMES[lote.tipo]} comprado!\nchega amanhã;"{a} bought!
+arrives tomorrow";ServerScriptService/Servidor/partida/Fazenda.luau:229
+{NOMES[lote.tipo]}\nà venda ${dados.custo};"{a}
+for sale ${b}";ServerScriptService/Servidor/partida/Fazenda.luau:230
+leve ao DEPÓSITO;take to STORAGE;ServerScriptService/Servidor/partida/Fazenda.luau:235
+leve ao COCHO;take to TROUGH;ServerScriptService/Servidor/partida/Fazenda.luau:235
+Segure: comprar bezerro (${Config.Gado.custoBezerro});;ServerScriptService/Servidor/partida/Fazenda.luau:268
+esperando o caminhão;waiting for the truck;ServerScriptService/Servidor/partida/Fazenda.luau:378
+{pct}% com fome;{n}% hungry;ServerScriptService/Servidor/partida/Fazenda.luau:383
+Mandar pro caminhão;Send to the truck;ServerScriptService/Servidor/partida/Fazenda.luau:425
+faltam {falta} para as vacas;{n} more needed for the cows;ServerScriptService/Servidor/partida/Fazenda.luau:502
+dá para todas as vacas;enough for all cows;ServerScriptService/Servidor/partida/Fazenda.luau:502
+CURRAL DE EMBARQUE\no caminhão busca as vacas aqui;"LOADING PEN
+the truck picks up the cows here";ServerScriptService/Servidor/partida/Fazenda.luau:517
+GELADEIRA: {Estado.v.carneNaDoca} carnes moídas{chegando}\no moedor enche, a fritadeira usa;"FRIDGE: {a} ground patties{b}
+the grinder fills it, the fryer uses it";ServerScriptService/Servidor/partida/Fazenda.luau:518
+campo de {tipo};{n} field;ServerScriptService/Servidor/partida/Fazenda.luau:552
+Segure: despejar milho;Hold: pour corn;ServerScriptService/Servidor/partida/Fazenda.luau:564
+Mãos cheias! Entregue o {Carregar.NOMES[item]} primeiro.;Hands full! Hand over the {n} first.;ServerScriptService/Servidor/partida/Fazenda.luau:693
+A câmara fria está vazia. Mande uma vaca pronta pro caminhão.;The cold room is empty. Send a ready cow to the truck.;ServerScriptService/Servidor/partida/Fazenda.luau:801
+Este terreno já é de vocês.;You already own this plot.;ServerScriptService/Servidor/partida/Fazenda.luau:856
+Todos já foram comprados.;All have already been bought.;ServerScriptService/Servidor/partida/Fazenda.luau:856
+O pasto novo só chega amanhã. Compre o bezerro depois.;The new pasture only arrives tomorrow. Buy the calf after that.;ServerScriptService/Servidor/partida/Fazenda.luau:884
+Sem vaga no pasto. Compre mais pasto ou leve vacas ao caminhão.;No room in the pasture. Buy more pasture or take cows to the truck.;ServerScriptService/Servidor/partida/Fazenda.luau:886
+FRIGORÍFICO;MEAT PLANT;ServerScriptService/Servidor/partida/Frigorifico.luau:109
+{nome} • nível {nivel};{n} • level {m};ServerScriptService/Servidor/partida/Funcionarios.luau:84
+{dados.nome}: já tem gente demais.;{n}: already has too many people.;ServerScriptService/Servidor/partida/Funcionarios.luau:620
+Dinheiro insuficiente.;Not enough money.;ServerScriptService/Servidor/partida/Funcionarios.luau:634 ServerScriptService/Servidor/partida/Funcionarios.luau:663 ServerScriptService/Servidor/partida/Partida.luau:638
+{dados.nome}: novo funcionário.;{n}: new employee.;ServerScriptService/Servidor/partida/Funcionarios.luau:648
+Contrate antes de melhorar.;Hire first, then upgrade.;ServerScriptService/Servidor/partida/Funcionarios.luau:656
+Já está no nível máximo.;Already at the max level.;ServerScriptService/Servidor/partida/Funcionarios.luau:660
+{regras.areas[a.area].nome}: funcionário nível {a.nivel}.;{a}: level {b} employee.;ServerScriptService/Servidor/partida/Funcionarios.luau:668
+PÃES;BUNS;ServerScriptService/Servidor/partida/Moveis.luau:275
+PÃES: {pao};BUNS: {n};ServerScriptService/Servidor/partida/Moveis.luau:388
+Restaurante aberto!;Restaurant open!;ServerScriptService/Servidor/partida/Partida.luau:279
+A fama acabou: atenda mais gente do que deixa ir embora.;Fame ran out: serve more people than leave.;ServerScriptService/Servidor/partida/Partida.luau:285
+Amanhã vêm uns {amanha} pedidos e você só tem carne para {carne}.;About {a} orders come tomorrow and you only have meat for {b}.;ServerScriptService/Servidor/partida/Partida.luau:293
+Amanhã vêm uns {amanha} pedidos e seu trigo só faz {pao} pães. Compre um campo.;About {a} orders come tomorrow and your wheat only makes {b} buns. Buy a field.;ServerScriptService/Servidor/partida/Partida.luau:295
+Caixa negativo tira fama todo dia: gaste menos ou venda mais.;Negative cash costs fame every day: spend less or sell more.;ServerScriptService/Servidor/partida/Partida.luau:297
+{comFome} vaca(s) pararam de crescer por falta de milho no cocho.;{n} cow(s) stopped growing for lack of corn in the trough.;ServerScriptService/Servidor/partida/Partida.luau:299
+Faltou carne. Leve as vacas ao curral e frite a carne da câmara fria.;Out of meat. Take the cows to the pen and fry the meat from the cold room.;ServerScriptService/Servidor/partida/Partida.luau:304
+Faltou pão. Trigo no depósito, farinha no forno, pão no armário.;Out of buns. Wheat in the storage, flour in the oven, buns in the cabinet.;ServerScriptService/Servidor/partida/Partida.luau:305
+Tinha ingredientes: monte os sanduíches na mesa e entregue no balcão.;You had ingredients: assemble the burgers at the table and hand them over at the counter.;ServerScriptService/Servidor/partida/Partida.luau:306
+Bom trabalho! Compre bezerros pensando em depois de amanhã.;Good job! Buy calves thinking about the day after tomorrow.;ServerScriptService/Servidor/partida/Partida.luau:314
+Presente da Mimosa de {dono.DisplayName}: +${Config.Presente.dinheiro} no caixa!;Mimosa's gift from {a}: +${b} in the register!;ServerScriptService/Servidor/partida/Partida.luau:427
+um campo de trigo;a wheat field;ServerScriptService/Servidor/partida/Partida.luau:553
+um campo de milho;a corn field;ServerScriptService/Servidor/partida/Partida.luau:554
+uma mesa;a table;ServerScriptService/Servidor/partida/Partida.luau:557
+um forno maior;a bigger oven;ServerScriptService/Servidor/partida/Partida.luau:558
+um moedor melhor;a better grinder;ServerScriptService/Servidor/partida/Partida.luau:559
+a máquina de refrigerante;the soda machine;ServerScriptService/Servidor/partida/Partida.luau:560
+Espere a noite para mexer na equipe.;Wait for night to change the team.;ServerScriptService/Servidor/partida/Partida.luau:578 ServerScriptService/Servidor/partida/Partida.luau:593
+Espere a noite para comprar.;Wait for night to buy.;ServerScriptService/Servidor/partida/Partida.luau:610
+ (chega amanhã); (arrives tomorrow);ServerScriptService/Servidor/partida/Partida.luau:656
+AMANHÃ;TOMORROW;ServerScriptService/Servidor/partida/Quadro.luau:23
+sanduíches pedidos;burgers ordered;ServerScriptService/Servidor/partida/Quadro.luau:81
+Os copos já estão cheios.;The cups are already full.;ServerScriptService/Servidor/partida/Refri.luau:102
+máquina de refri;soda machine;ServerScriptService/Servidor/partida/Refri.luau:149
+Encher copos;Fill cups;ServerScriptService/Servidor/partida/Refri.luau:161
+AUTOATENDIMENTO\no cliente se serve;"SELF-SERVICE
+customers serve themselves";ServerScriptService/Servidor/partida/Refri.luau:170
+mesa nova;new table;ServerScriptService/Servidor/partida/Salao.luau:35
+Segure: comprar mesa (${custo});;ServerScriptService/Servidor/partida/Salao.luau:80
+MESA NOVA\n${custo};"NEW TABLE
+${n}";ServerScriptService/Servidor/partida/Salao.luau:81
+Limpar mesa;Clean table;ServerScriptService/Servidor/partida/Salao.luau:159
+O salão já está com todas as mesas.;The dining room already has all its tables.;ServerScriptService/Servidor/partida/Salao.luau:265
+Tem alguém usando. Espere um instante.;Someone is using it. Wait a moment.;ServerScriptService/Servidor/partida/Servico.luau:74
+Voltar ao lobby só funciona no jogo publicado.;Going back to the lobby only works in the published game.;ServerScriptService/Servidor/partida/Servico.luau:289
+Voltando ao lobby...;Going back to the lobby...;ServerScriptService/Servidor/partida/Servico.luau:292
+Falta o molde {nome} (rode ferramentas/montar-caminhoes.luau);;ServerScriptService/Servidor/partida/Transporte.luau:69
+O caminhão do frigorífico ainda não chegou.;The meat plant truck hasn't arrived yet.;ServerScriptService/Servidor/partida/Transporte.luau:305
+O caminhão do frigorífico chegou!;The meat plant truck has arrived!;ServerScriptService/Servidor/partida/Transporte.luau:374
+CAMINHÃO DO FRIGORÍFICO\n{Estado.v.carneNoCaminhao} carnes para pegar;"MEAT PLANT TRUCK
+{n} patties to pick up";ServerScriptService/Servidor/partida/Transporte.luau:418
+papel de uniforme desconhecido: ;;ServerScriptService/Servidor/partida/Uniformes.luau:234
+corte vazio em ;;ServerScriptService/Servidor/partida/VacaArte.luau:44
+Vaca sem pernas animadas: ;;ServerScriptService/Servidor/partida/VacaArte.luau:88
+[Vigia] {jogador.Name} andou {math.round(andou)} studs em {math.round(passou * 100) / 100} s;;ServerScriptService/Servidor/partida/Vigia.luau:41
+Movimento impossível detectado. Esta partida não conta mais para o ranking.;Impossible movement detected. This match no longer counts for the ranking.;ServerScriptService/Servidor/partida/Vigia.luau:44
+Movimento estranho: seus botões param por alguns segundos.;Strange movement: your buttons stop for a few seconds.;ServerScriptService/Servidor/partida/Vigia.luau:46
+Perfil só na memória (ligue o acesso do Studio à nuvem para salvar): ;;ServerScriptService/Servidor/Perfil.luau:90
+Falha ao acessar os dados salvos: ;;ServerScriptService/Servidor/Perfil.luau:92
+Ranking só deste servidor (sem acesso aos dados salvos): ;;ServerScriptService/Servidor/Ranking.luau:35
+Colha o milho;Harvest the corn;jogo rodando
+Colha o trigo;Harvest the wheat;jogo rodando
++{n} Fichas (Robux);+{n} Tokens (Robux);jogo rodando
++{n} Fichas;+{n} Tokens;jogo rodando
++${n} para sua equipe;+${n} for your team;jogo rodando
++{n} lugares;+{n} seats;jogo rodando
+{a}/{b} vagas;{a}/{b} spots;jogo rodando
+{a}/{b} mesas;{a}/{b} tables;jogo rodando
+{a} a cada {b} min;{a} every {b} min;jogo rodando
+{n} pedidos;{n} orders;jogo rodando
+1 pedido;1 order;jogo rodando
+AMANHÃ {n};TOMORROW {n};jogo rodando
+HOJE {n};TODAY {n};jogo rodando
+DEPOIS {n};LATER {n};jogo rodando
+ACEITAR;ACCEPT;jogo rodando
+RECUSAR;DECLINE;jogo rodando
+OBRIGADO;THANK YOU;jogo rodando
+BEM-VINDO;WELCOME;jogo rodando
+SAÍDA;EXIT;jogo rodando
+LOBBY;LOBBY;jogo rodando
+Banco;Bank;jogo rodando
+Caixa;Cash;jogo rodando
+Contas;Bills;jogo rodando
+Vendas;Sales;jogo rodando
+Vendidos;Sold;jogo rodando
+Lucro;Profit;jogo rodando
+PEDIDOS;ORDERS;jogo rodando
+Pedidos;Orders;jogo rodando
+Hoje;Today;jogo rodando
+Depois;Later;jogo rodando
+contas ${n};bills ${n};jogo rodando
+tem {a} de {b};have {a} of {b};jogo rodando
+cabem {n} vacas;fits {n} cows;jogo rodando
+"PEÇA AQUI
+e retire
+no balcão";"ORDER HERE
+and pick up
+at the counter";jogo rodando
+"CARDÁPIO
+🍔 Hambúrguer
+pão + carne";"MENU
+🍔 Burger
+bun + patty";jogo rodando
+Hambúrguer;Burger;jogo rodando
+Fama;Fame;jogo rodando
+Fama +10;Fame +10;jogo rodando
+Fama -10;Fame -10;jogo rodando
+Reiniciar;Restart;jogo rodando
+ESTOQUE  –;STOCK  –;jogo rodando
+Estoque;Stock;jogo rodando
+Equipe;Team;jogo rodando
+Loja;Shop;jogo rodando
+Melhorias;Upgrades;jogo rodando
+Classe;Class;jogo rodando
+Avaliar;Rate;jogo rodando
+Escolher;Choose;jogo rodando
+Falar;Talk;jogo rodando
+Usar;Use;jogo rodando
+SAIR;LEAVE;jogo rodando
+Farinha;Flour;jogo rodando
+FARINHA;FLOUR;jogo rodando
+Prontos;Ready;jogo rodando
+Pronta;Ready;jogo rodando
+PRONTO;READY;jogo rodando
+PRONTA!;READY!;jogo rodando
+CARNE;MEAT;jogo rodando
+Carne;Meat;jogo rodando
+TRIGO;WHEAT;jogo rodando
+Trigo;Wheat;jogo rodando
+Milho;Corn;jogo rodando
+MILHO;CORN;jogo rodando
+Pasto;Pasture;jogo rodando
+Mesa;Table;jogo rodando
+Forno;Oven;jogo rodando
+FORNO;OVEN;jogo rodando
+Moedor;Grinder;jogo rodando
+Refrigerante;Soda;jogo rodando
+REFRIGERANTE;SODA;jogo rodando
+REFRI;SODA;jogo rodando
+Autoatendimento;Self-service;jogo rodando
+Bezerro;Calf;jogo rodando
+Geladeira;Fridge;jogo rodando
+GELADEIRA;FRIDGE;jogo rodando
+Fritadeira;Fryer;jogo rodando
+FRITADEIRA;FRYER;jogo rodando
+Vacas;Cows;jogo rodando
+Vaca;Cow;jogo rodando
++ VACA;+ COW;jogo rodando
+TRANSPORTE DE GADO;CATTLE TRANSPORT;jogo rodando
+FRIGORÍFICO ❄;MEAT PLANT ❄;jogo rodando
+FAZENDA;FARM;jogo rodando
+FAZENDA  ↑;FARM  ↑;jogo rodando
+PULAR;SKIP;jogo rodando
+PULAR ({a}/{b});SKIP ({a}/{b});jogo rodando
+Colher;Harvest;jogo rodando
+Noite;Night;jogo rodando
+Aberto;Open;jogo rodando
+Fechamento;Closing;jogo rodando
+DIA {n};DAY {n};jogo rodando
+Dia {n};Day {n};jogo rodando
+PLANEJE O DIA {n};PLAN DAY {n};jogo rodando
+RESTAURANTE;RESTAURANT;jogo rodando
+PARA O RESTAURANTE;FOR THE RESTAURANT;jogo rodando
+Atendente;Cashier;jogo rodando
+ATENDENTE;CASHIER;jogo rodando
+Chapeiro;Grill cook;jogo rodando
+Padeiro;Baker;jogo rodando
+Montador;Assembler;jogo rodando
+Limpeza;Cleaner;jogo rodando
+Vaqueiro;Cowhand;jogo rodando
+Campo;Field;jogo rodando
+Gado;Cattle;jogo rodando
+Cozinha;Kitchen;jogo rodando
+COZINHA;KITCHEN;jogo rodando
+"COZINHA
+venha brincar!";"KITCHEN
+come and play!";jogo rodando
+COZINHA  ↑;KITCHEN  ↑;jogo rodando
+Mesa de massa;Dough table;jogo rodando
+Armário de pães;Bun cabinet;jogo rodando
+Montagem;Assembly;jogo rodando
+Cocho;Trough;jogo rodando
+Moinho;Mill;jogo rodando
+Balcão;Counter;jogo rodando
+LIXEIRA;TRASH CAN;jogo rodando
+LIXO;TRASH;jogo rodando
+❄ CARNE: {n};❄ MEAT: {n};jogo rodando
+❄ CARNE: {a} (+{b});❄ MEAT: {a} (+{b});jogo rodando
+❄ CARNE;❄ MEAT;jogo rodando
+OFICINA  ↑;WORKSHOP  ↑;jogo rodando
+OFICINA;WORKSHOP;jogo rodando
+OFICINA DE MELHORIAS;UPGRADE WORKSHOP;jogo rodando
+ESCOLA DE PROFISSÕES;JOB SCHOOL;jogo rodando
+PROFISSÕES  ↑;JOBS  ↑;jogo rodando
+PRAÇA  ↑;PLAZA  ↑;jogo rodando
+LAGO  ↑;LAKE  ↑;jogo rodando
+CAMINHÕES  ↑;TRUCKS  ↑;jogo rodando
+FOGUEIRA E RANKING  ↑;CAMPFIRE AND RANKING  ↑;jogo rodando
+🏆 MELHORES DA CIDADE;🏆 BEST IN TOWN;jogo rodando
+CAMINHONETE {n} ({a}/{b} • {c});TRUCK {n} ({a}/{b} • {c});jogo rodando
+aberta;open;jogo rodando
+fechada;closed;jogo rodando
+⭐ FAVORITAR O JOGO;⭐ FAVORITE THE GAME;jogo rodando
+👍 AVALIAR O JOGO;👍 RATE THE GAME;jogo rodando
+Presente da Mimosa de {a}: +${b} no caixa!;Mimosa's gift from {a}: +${b} in the register!;jogo rodando
++${n} no caixa (Robux);+${n} in the register (Robux);jogo rodando
+Seu recorde: {x};Your record: {x};jogo rodando
+🏆 {n} dias;🏆 {n} days;jogo rodando
+🏆 1 dia;🏆 1 day;jogo rodando
+{a} — {n} dias;{a} — {n} days;jogo rodando
+{a} — 1 dia;{a} — 1 day;jogo rodando
+1 dia;1 day;jogo rodando
+{n} dias;{n} days;jogo rodando
+Continuar dá +{a} de fama e ${b} para a equipe.;Continuing gives +{a} fame and ${b} for the team.;jogo rodando
+Continuar dá +{a} de fama e ${b} para a equipe, mas a partida sai do ranking.;Continuing gives +{a} fame and ${b} for the team, but the match leaves the ranking.;jogo rodando
+Trigo crescendo;Wheat growing;jogo rodando
+Milho crescendo;Corn growing;jogo rodando
+"Trigo: {n}
+leve ao DEPÓSITO";"Wheat: {n}
+take to STORAGE";jogo rodando
+"Milho: {n}
+leve ao COCHO";"Corn: {n}
+take to TROUGH";jogo rodando
+"Pasto
+{a}/{b} vacas";"Pasture
+{a}/{b} cows";jogo rodando
+"Pasto
+à venda ${n}";"Pasture
+for sale ${n}";jogo rodando
+"Trigo
+à venda ${n}";"Wheat
+for sale ${n}";jogo rodando
+"Milho
+à venda ${n}";"Corn
+for sale ${n}";jogo rodando
+Segure: comprar {a} (${b});Hold: buy {a} (${b});jogo rodando
+COCHO: {a} de milho;TROUGH: {a} corn;jogo rodando
+ASSANDO... {n}s;BAKING... {n}s;jogo rodando
+MOENDO... {n}s;MILLING... {n}s;jogo rodando
+MOENDO... {n} carne;GRINDING... {n} patty;jogo rodando
+MOENDO... {n} carnes;GRINDING... {n} patties;jogo rodando
+FRITANDO... {n}s;FRYING... {n}s;jogo rodando
+{n} de farinha;{n} flour;jogo rodando
+{n} na geladeira;{n} in the fridge;jogo rodando
+{n} pães;{n} buns;jogo rodando
+{n} pão;{n} bun;jogo rodando
+1 pão;1 bun;jogo rodando
+{n} prontos;{n} ready;jogo rodando
+{n} carne;{n} patty;jogo rodando
+{n} carnes;{n} patties;jogo rodando
+{n} carnes para pegar;{n} patties to pick up;jogo rodando
+{n} carnes fritas;{n} fried patties;jogo rodando
+{n} carnes na geladeira;{n} patties in the fridge;jogo rodando
+{n} carnes moídas;{n} ground patties;jogo rodando
+{n} fritas na bandeja;{n} fried on the tray;jogo rodando
+{n} guardados;{n} stored;jogo rodando
+{n} na fila;{n} in line;jogo rodando
+{n} vaca;{n} cow;jogo rodando
+{n} vacas;{n} cows;jogo rodando
+{n} vagas;{n} spots;jogo rodando
+(+{n} a caminho);(+{n} on the way);jogo rodando
+AGRICULTOR DE TRIGO;WHEAT FARMER;jogo rodando
+AGRICULTOR DE MILHO;CORN FARMER;jogo rodando
+MONTADOR;ASSEMBLER;jogo rodando
+PADEIRO;BAKER;jogo rodando
+CHAPEIRO;GRILL COOK;jogo rodando
+VAQUEIRO;COWHAND;jogo rodando
+LIMPEZA;CLEANER;jogo rodando
+Sovar a massa;Knead the dough;jogo rodando
+✔ Contratado;✔ Hired;jogo rodando
+Contratar;Hire;jogo rodando
+Melhorar;Upgrade;jogo rodando
+Esperando...;Waiting...;jogo rodando
+Limpando a mesa...;Cleaning the table...;jogo rodando
+No moinho...;At the mill...;jogo rodando
+Entregando...;Handing over...;jogo rodando
+Montando...;Assembling...;jogo rodando
+Pegando a carne...;Taking the meat...;jogo rodando
+▼;▼;jogo rodando
+Salário;Wage;jogo rodando
+Diária;Daily wage;jogo rodando
+CAIXA;CASH;jogo rodando
+Fechar;Close;jogo rodando
+ (+{n} a caminho); (+{n} on the way);jogo rodando
+AGUARDE;WAIT;jogo rodando
+Partindo...;Leaving...;jogo rodando
+{n} F;{n} T;jogo rodando
++{n}% ao andar;+{n}% walking speed;jogo rodando
++{n}% de clientes (equipe);+{n}% customers (team);jogo rodando
+✔ comprado;✔ bought;jogo rodando
+Dica: {t};Tip: {t};jogo rodando
+"
+Banco: $ {n} no dia {d}";"
+Bank: $ {n} on day {d}";jogo rodando
+{n} min;{n} min;jogo rodando
+Contratar {a}/{b};Hire {a}/{b};jogo rodando
+✔ {a}/{b};✔ {a}/{b};jogo rodando
+Atender;Serve;jogo rodando
+"MÁQUINA DE REFRI
+${n}";"SODA MACHINE
+${n}";jogo rodando
+"AUTOATENDIMENTO
+${n}";"SELF-SERVICE
+${n}";jogo rodando
+Ajustes;Options;jogo rodando
+AJUSTES;OPTIONS;jogo rodando
+Idioma;Language;jogo rodando
+Som;Sound;jogo rodando
+Qualidade;Quality;jogo rodando
+Baixa;Low;jogo rodando
+Alta;High;jogo rodando
