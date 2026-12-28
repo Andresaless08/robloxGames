@@ -1,0 +1,71 @@
+-- Tudo o que se constrói no lote. O `id` vai para o salvamento: nunca mude nem reaproveite.
+-- O nome na tela é o texto "item.<id>". O desenho é o modelo de mesmo nome em ReplicatedStorage.Moldes.
+local Numeros = require(script.Parent:WaitForChild("Numeros"))
+
+local Catalogo = {}
+
+export type Item = {
+	id: string,
+	aba: string,
+	tipo: string, -- "parede", "piso" ou "objeto"
+	preco: number,
+	vao: string?, -- em parede: "porta" ou "janela"
+	largura: number?, -- em objeto: espaço que ocupa, com a frente para a rua
+	fundo: number?,
+	limite: number?, -- quantos o jogador pode ter
+}
+
+Catalogo.ABAS = { "walls", "floors", "tables", "kitchen", "farm" }
+
+Catalogo.ITENS = {
+	{ id = "wall_brick", aba = "walls", tipo = "parede", preco = 10 },
+	{ id = "window_brick", aba = "walls", tipo = "parede", vao = "janela", preco = 15 },
+	{ id = "door_brick", aba = "walls", tipo = "parede", vao = "porta", preco = 20 },
+	{ id = "wall_cream", aba = "walls", tipo = "parede", preco = 10 },
+	{ id = "window_cream", aba = "walls", tipo = "parede", vao = "janela", preco = 15 },
+	{ id = "door_cream", aba = "walls", tipo = "parede", vao = "porta", preco = 20 },
+
+	{ id = "floor_checker", aba = "floors", tipo = "piso", preco = 5 },
+	{ id = "floor_wood", aba = "floors", tipo = "piso", preco = 5 },
+	{ id = "floor_stone", aba = "floors", tipo = "piso", preco = 5 },
+
+	{ id = "table", aba = "tables", tipo = "objeto", largura = 9, fundo = 9, preco = 0 }, -- preço e limite: ver abaixo
+
+	{ id = "counter", aba = "kitchen", tipo = "objeto", largura = 4, fundo = 2, preco = 30, limite = 12 },
+	{ id = "dough", aba = "kitchen", tipo = "objeto", largura = 4, fundo = 3, preco = 0, limite = 1 },
+	{ id = "oven", aba = "kitchen", tipo = "objeto", largura = 4, fundo = 3, preco = 0, limite = 1 },
+	{ id = "rack", aba = "kitchen", tipo = "objeto", largura = 4, fundo = 2, preco = 0, limite = 1 },
+	{ id = "grinder", aba = "kitchen", tipo = "objeto", largura = 3, fundo = 3, preco = 0, limite = 1 },
+	{ id = "fridge", aba = "kitchen", tipo = "objeto", largura = 4, fundo = 3, preco = 0, limite = 1 },
+	{ id = "fryer", aba = "kitchen", tipo = "objeto", largura = 4, fundo = 3, preco = 0, limite = 1 },
+	{ id = "assembly", aba = "kitchen", tipo = "objeto", largura = 5, fundo = 3, preco = 0, limite = 1 },
+
+	{ id = "field_wheat", aba = "farm", tipo = "objeto", largura = 10, fundo = 10, preco = 0, limite = Numeros.trigoCampos },
+	{ id = "field_corn", aba = "farm", tipo = "objeto", largura = 10, fundo = 10, preco = 0, limite = Numeros.milhoCampos },
+	{ id = "mill", aba = "farm", tipo = "objeto", largura = 9, fundo = 9, preco = 0, limite = 1 },
+	{ id = "pen", aba = "farm", tipo = "objeto", largura = 19, fundo = 19, preco = 0, limite = Numeros.currais },
+} :: { Item }
+
+Catalogo.porId = {} :: { [string]: Item }
+for _, item in Catalogo.ITENS do
+	Catalogo.porId[item.id] = item
+end
+
+-- Quantos o jogador pode ter agora (nil = sem limite).
+function Catalogo.limite(id: string, fama: number): number?
+	if id == "table" then
+		local fase = math.clamp(math.floor(fama + 1e-6) + 1, 1, #Numeros.mesasPorFama)
+		return Numeros.mesasPorFama[fase]
+	end
+	return Catalogo.porId[id].limite
+end
+
+-- Preço da próxima. `comprados` = quantos já comprou na vida (o que veio de graça não conta).
+function Catalogo.preco(id: string, comprados: number): number
+	if id == "table" then
+		return Numeros.mesasPreco[math.min(comprados + 1, #Numeros.mesasPreco)]
+	end
+	return Catalogo.porId[id].preco
+end
+
+return Catalogo

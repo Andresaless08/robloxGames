@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Fast Food: simulador</title>
+<style>
+  :root { --verde:#1F8A84; --laranja:#F4A63A; --creme:#FFF6E5; --texto:#3A2A20; --linha:#E6D8C0; --bom:#2F7D33; --mau:#B83A24; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--creme); color:var(--texto); font:16px/1.45 system-ui,"Segoe UI",sans-serif; }
+  header { background:#176c67; color:#fff; padding:16px 24px; }
+  h1 { margin:0; font-size:22px; } header p { margin:4px 0 0; }
+  main { display:grid; grid-template-columns:minmax(300px,400px) minmax(0,1fr); gap:24px; padding:24px; max-width:1500px; margin:auto; }
+  @media (max-width:900px) { main { grid-template-columns:minmax(0,1fr); padding:16px; } }
+  section, details { background:#fff; border:1px solid var(--linha); border-radius:12px; padding:16px; margin-bottom:16px; }
+  h2 { font-size:18px; margin:0 0 8px; } summary { font-weight:700; cursor:pointer; }
+  label { display:block; margin-top:12px; font-size:14px; }
+  label small { display:block; color:#6d5a4c; }
+  textarea { width:100%; height:260px; padding:8px 10px; margin-top:4px; font:13px/1.5 Consolas,monospace; border:1px solid #bfae95; border-radius:8px; color:inherit; background:#fff; white-space:pre; }
+  input { width:100%; padding:8px 10px; margin-top:4px; font:inherit; border:1px solid #bfae95; border-radius:8px; background:#fff; color:inherit; }
+  .mudou { border-color:var(--laranja); border-width:2px; } .errado { border-color:var(--mau); border-width:2px; }
+  button { font:inherit; font-weight:600; padding:8px 14px; border-radius:8px; border:1px solid #176c67; background:#fff; color:#176c67; cursor:pointer; margin:0 8px 8px 0; }
+  :focus-visible { outline:3px solid var(--laranja); outline-offset:2px; }
+  .resumo { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .resumo div { border:1px solid var(--linha); border-radius:10px; padding:12px; }
+  .resumo b { display:block; font-size:26px; } .resumo small { color:#6d5a4c; }
+  .rolar { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:14px; font-variant-numeric:tabular-nums; }
+  th,td { padding:7px 10px; border-bottom:1px solid var(--linha); text-align:right; white-space:nowrap; }
+  th:first-child,td:first-child,.esq { text-align:left; } thead th { background:#fbf1de; }
+  .falta { color:var(--mau); font-weight:700; } .sobra { color:var(--bom); }
+  .estrela td { background:#fdeccb; font-weight:700; }
+  #aviso { color:var(--mau); font-weight:600; } #aviso:empty { display:none; }
+  .nota { font-size:14px; color:#6d5a4c; margin:8px 0; }
+</style>
+</head>
+<body>
+<header><h1>My Fast Food: simulador</h1><p>Mude os números. O resultado muda na hora.</p></header>
+<main>
+  <div>
+    <button id="padrao" type="button">Voltar aos números iniciais</button><button id="copiar" type="button">Copiar meus números</button>
+    <p class="nota">Listas são separadas por vírgula, do nível 1 em diante. Decimal usa ponto. Suas mudanças ficam guardadas neste navegador.</p>
+    <form id="campos"></form>
+  </div>
+  <div>
+    <section aria-live="polite"><h2>Resultado</h2><p id="aviso"></p><div class="resumo" id="resumo"></div></section>
+    <section><h2>Cada fase da fama</h2><p class="nota">Em vermelho: mais de 45 minutos sem comprar nada. Ali falta objeto ou o preço está alto.</p><div class="rolar" id="estrelas"></div></section>
+    <section><h2>O que segura o restaurante</h2>
+      <p class="nota">Hambúrgueres por minuto que cada parte aguenta no fim de cada fase. <span class="falta">Falta</span> = não atende todos os clientes. <span class="sobra">Sobra</span> = aguenta o dobro ou mais.</p>
+      <div class="rolar" id="partes"></div></section>
+    <section><h2>Ordem das compras</h2><div class="rolar" id="compras"></div></section>
+    <section><h2>O que o simulador não sabe</h2>
+      <p class="nota">Ele joga sem parar e sempre compra o que está segurando o restaurante. Uma pessoa de verdade demora mais. Não entram: gorjeta, Hora do Movimento e pedidos especiais. A equipe é somada junta, sem separar Campo, Gado, Cozinha e Salão. O tempo de caminhada é uma estimativa.</p></section>
+  </div>
+</main>
+<script src="simulador-nucleo.js"></script>
+<script>
+const { PADRAO, simular, lerExtras, lerProjeto } = Simulador;
+const GRUPOS = [
+  ["Fama", [["famaInicial", "Fama no começo"], ["clientesPorPonto", "Clientes para o primeiro +0.1"], ["famaAumento", "Quanto isso aumenta a cada 0.1 (%)", "é o que mais muda a duração do jogo"], ["famaPerda", "Peso do cliente sem atendimento", "0 = não atrapalha"], ["chegamComeco", "Clientes por minuto no começo"], ["chegamMaximo", "Clientes por minuto com fama 5.0"], ["valorPedido", "Quanto rende um pedido", "com fama 0, 1, 2, 3 e 4"]], true],
+  ["Objetos entre as famas", [["extras", "Lista de objetos", "um por linha: nome; fama que libera; preço; aumento da renda (%)"], ["extrasRetorno", "Compra se o objeto se paga em até (minutos)"]], true],
+  ["Burger Factory: caminhão e robôs", [["projeto", "Partes, na ordem de compra", "uma por linha: nome; fama que libera; preço; produção a mais das máquinas (%); pedidos de delivery a mais por minuto. Produção maior que zero = robô"], ["roboParaMin", "O robô para depois de, no mínimo (minutos)"], ["roboParaMax", "O robô para depois de, no máximo (minutos)"], ["trocarSegundos", "Segundos para resolver", "bateria ou conserto, com a caminhada"]], true],
+  ["Delivery: bicicleta, van, caminhão", [["veiculoFama", "Fama que libera cada um"], ["veiculoPedidos", "Pedidos por minuto de cada um"], ["veiculoPreco", "Preço de cada um"]], true],
+  ["Plantações", [["trigoCampos", "Campos de trigo"], ["trigoValores", "Trigo que cada campo guarda", "por nível"], ["trigoPrecos", "Preço de cada melhoria do trigo", "vale para todos os campos de uma vez"], ["trigoFama", "Fama que libera cada melhoria do trigo"], ["milhoCampos", "Campos de milho"], ["milhoValores", "Milho que cada campo guarda", "por nível"], ["milhoPrecos", "Preço de cada melhoria do milho"], ["milhoFama", "Fama que libera cada melhoria do milho"], ["porColhida", "Quanto vem em cada colhida"], ["segundosCrescer", "Segundos para crescer de novo"]], true],
+  ["Personagem: Strength e Agility", [["jogCarregaInicial", "Quanto carrega no começo"], ["forcaNiveisPorItem", "Strength: +1 item a cada quantos níveis"], ["agilidadePorNivel", "Agility: velocidade a mais por nível (%)"], ["nivelMaximo", "Nível máximo das skills"], ["xpPorMinuto", "XP por minuto jogando"], ["xpPrimeiroNivel", "XP para passar do nível 1 ao 2"], ["xpAumento", "Quanto o XP aumenta a cada nível (%)"], ["jogAproveita", "Tempo realmente trabalhando (%)"]], true],
+  ["Amigo ajudando", [["amigos", "Quantos amigos ajudam", "0 = jogar sozinho"], ["amigoNivel", "Nível das skills do amigo"]], true],
+  ["Funcionários", [["funcCarrega", "Quanto carrega", "por nível, do 1 ao 10"], ["funcPrecos", "Preço de cada nível"], ["funcNivelPorFama", "Nível máximo", "com fama 0, 1, 2, 3 e 4"], ["funcVelocidade", "Velocidade a mais por nível (%)"], ["funcAproveita", "Tempo realmente trabalhando (%)", "maior = jogo mais automático"], ["contratarPreco", "Preço para contratar o 1º, 2º, 3º, 4º"], ["contratarFama", "Fama que libera cada um"]]],
+  ["Mesas e clientes", [["mesasPreco", "Preço da 2ª à 10ª mesa"], ["mesasPorFama", "Limite de mesas", "com fama 0, 1, 2, 3 e 4"], ["pessoasPorMesa", "Pessoas por mesa, em média"], ["segundosNaMesa", "Segundos que o cliente ocupa a mesa"], ["dinheiroInicial", "Dinheiro inicial"]]],
+  ["Gado e frigorífico", [["currais", "Currais"], ["boisValores", "Bois por curral", "por nível"], ["boisPrecos", "Preço de cada melhoria dos currais"], ["boisFama", "Fama que libera cada melhoria dos currais"], ["carnesValores", "Carnes por boi", "por nível do frigorífico"], ["carnesPrecos", "Preço de cada melhoria do frigorífico"], ["carnesFama", "Fama que libera cada melhoria do frigorífico"], ["segundosBoi", "Segundos para o boi crescer"], ["milhoPorBoi", "Milhos que um boi come"], ["precoBezerro", "Preço do bezerro"], ["comprarBoiSegundos", "Segundos para comprar um bezerro na mão"], ["comprarBoiFama", "Fama em que o funcionário passa a comprar sozinho"]]],
+  ["Máquinas", [["fornoValores", "Pães por fornada", "por nível"], ["fornoPrecos", "Preço de cada melhoria do forno"], ["fornoFama", "Fama que libera cada melhoria do forno"], ["segundosForno", "Segundos para assar"], ["moedorValores", "Segundos por carne moída", "por nível; menor é melhor"], ["moedorPrecos", "Preço de cada melhoria do moedor"], ["moedorFama", "Fama que libera cada melhoria do moedor"], ["fritaValores", "Carnes fritas por vez", "por nível"], ["fritaPrecos", "Preço de cada melhoria da fritadeira"], ["fritaFama", "Fama que libera cada melhoria da fritadeira"], ["segundosFritar", "Segundos para fritar"]]],
+  ["Caminhada (segundos, ida e volta)", [["andarCampo", "Até o campo"], ["andarCozinha", "Dentro da cozinha"], ["andarSalao", "No salão"]]],
+];
+const PARTES = { trigo: "Trigo", milho: "Milho", gado: "Gado", forno: "Forno", moedor: "Moedor", fritadeira: "Fritadeira", trabalho: "Mão de obra (pessoas + equipe)" };
+const PODE_ZERO = /Preco|dinheiro|andar|Velocidade|amigos|agilidade|xp|famaAumento|famaPerda/;
+const GUARDADO = "myfastfood-simulador";
+const $ = (id) => document.getElementById(id);
+const num = (n, casas = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: casas, minimumFractionDigits: casas });
+const tempo = (m) => { const t = Math.round(m); return t < 60 ? `${t} min` : `${Math.floor(t / 60)}h${String(t % 60).padStart(2, "0")}`; };
+const escrever = (v) => (Array.isArray(v) ? v.join(", ") : String(v));
+
+let meus = {};
+try { meus = JSON.parse(localStorage.getItem(GUARDADO)) || {}; } catch {}
+
+function ler(chave, texto) {
+  if (chave === "projeto") return lerProjeto(texto).includes(null) ? null : texto.trim();
+  if (chave === "extras") return lerExtras(texto).includes(null) ? null : texto.trim();
+  const partes = texto.split(",").map((t) => t.trim()).filter(Boolean).map(Number);
+  if (!partes.length || partes.some((n) => !isFinite(n) || n < 0)) return null;
+  if (!PODE_ZERO.test(chave) && partes.some((n) => n === 0)) return null;
+  if (Array.isArray(PADRAO[chave])) return partes;
+  return partes.length === 1 ? partes[0] : null;
+}
+
+for (const [titulo, itens, aberto] of GRUPOS) {
+  const caixa = document.createElement("details");
+  caixa.open = !!aberto;
+  const cabeca = document.createElement("summary");
+  cabeca.textContent = titulo;
+  caixa.append(cabeca);
+  for (const [chave, nome, dica] of itens) {
+    const rotulo = document.createElement("label");
+    rotulo.textContent = nome;
+    if (dica) { const p = document.createElement("small"); p.textContent = dica; rotulo.append(p); }
+    const campo = document.createElement(["extras", "projeto"].includes(chave) ? "textarea" : "input");
+    campo.name = chave; campo.autocomplete = "off"; campo.value = escrever(meus[chave] ?? PADRAO[chave]);
+    rotulo.append(campo); caixa.append(rotulo);
+  }
+  $("campos").append(caixa);
+}
+const entradas = [...$("campos").querySelectorAll("input, textarea")];
+const inicial = simular(PADRAO);
+const tabela = (cab, linhas) => `<table><thead><tr>${cab.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${linhas.join("")}</tbody></table>`;
+const linha = (celulas, classe = "") => `<tr class="${classe}">${celulas.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+
+function calcular() {
+  const p = { ...PADRAO }, avisos = [];
+  meus = {};
+  for (const i of entradas) {
+    const v = ler(i.name, i.value);
+    i.classList.toggle("errado", v === null);
+    if (v === null) { avisos.push(`Confira "${i.parentElement.firstChild.textContent}".`); continue; }
+    p[i.name] = v;
+    const mudou = escrever(v) !== escrever(PADRAO[i.name]);
+    i.classList.toggle("mudou", mudou);
+    if (mudou) meus[i.name] = v;
+  }
+  try { localStorage.setItem(GUARDADO, JSON.stringify(meus)); } catch {}
+  for (const [c, nome] of [["trigo", "trigo"], ["milho", "milho"], ["bois", "currais"], ["carnes", "frigorífico"], ["forno", "forno"], ["moedor", "moedor"], ["frita", "fritadeira"]])
+    if (p[c + "Precos"].length < p[c + "Valores"].length - 1) avisos.push(`Falta preço para algum nível de ${nome}; esse nível não é vendido.`);
+  if (p.veiculoPreco.length < p.veiculoPedidos.length) avisos.push("Falta preço para algum veículo do delivery.");
+  const curto = [p.valorPedido, p.funcNivelPorFama, p.mesasPorFama].some((l) => l.length < 5);
+  const r = curto ? { erro: "Preencha 5 valores (fama 0, 1, 2, 3 e 4) em quanto rende um pedido, limite de mesas e nível máximo dos funcionários." } : simular(p);
+  if (r.erro) {
+    $("aviso").textContent = [r.erro, ...avisos].join(" ");
+    for (const id of ["resumo", "estrelas", "partes", "compras"]) $(id).innerHTML = "";
+    return;
+  }
+  $("aviso").textContent = avisos.join(" ");
+
+  const fim = r.final, dif = r.minuto - inicial.minuto;
+  const maior = r.compras.reduce((a, b) => (b.espera > a.espera ? b : a), { espera: 0, nome: "" });
+  $("resumo").innerHTML = [
+    ["Até a fama 5.0", tempo(r.minuto), Math.abs(dif) < 1 ? "igual aos números iniciais" : `${tempo(Math.abs(dif))} a ${dif > 0 ? "mais" : "menos"} que o inicial`],
+    ["Maior tempo sem comprar", tempo(maior.espera), maior.nome],
+    ["Produção no fim", `${num(fim.ritmo, 1)}/min`, `com os robôs parados: ${num(r.semBateria, 1)}/min`],
+    ["Equipe sozinha no fim", `${num(fim.equipe * 100)}%`, "do que o restaurante produz"],
+  ].map(([t, v, d]) => `<div>${t}<b>${v}</b><small>${d}</small></div>`).join("");
+
+  const faixa = (f) => (f.fase === 0 ? `${p.famaInicial.toFixed(1)} a 1.0` : `${f.fase}.0 a ${f.fase + 1}.0`);
+  $("estrelas").innerHTML = tabela(["Fama", "Tempo", "Compras", "Maior tempo sem comprar", "Gasto", "Mesas", "Trigo por campo", "Skills", "Você carrega", "Renda/min", "Delivery", "Equipe"],
+    r.fases.map((s) => linha([faixa(s), tempo(s.minutos), s.novas, s.maior > 45 ? `<span class="falta">${tempo(s.maior)}</span>` : tempo(s.maior), `$${num(s.gasto)}`, s.nivel.mesas, p.trigoValores[s.nivel.trigo], `nível ${s.skill}`, s.carrega, `$${num(s.renda)}`, `${num(s.delivery * 100)}%`, `${num(s.equipe * 100)}%`])));
+
+  const celula = (v, pede) => v < pede - 0.05 ? `<span class="falta">${num(v, 1)} falta</span>` : v >= 2 * pede ? `<span class="sobra">${num(v, 1)} sobra</span>` : num(v, 1);
+  $("partes").innerHTML = tabela(["Parte", ...r.fases.map((s) => faixa(s))], [
+    linha(["Clientes pedem", ...r.fases.map((s) => num(s.cap.clientes, 1))], "estrela"),
+    ...Object.entries(PARTES).map(([k, nome]) => linha([nome, ...r.fases.map((s) => celula(s.cap[k], s.cap.clientes))]))]);
+
+  $("compras").innerHTML = tabela(["Compra", "Preço", "Espera", "Tempo de jogo", "Fama", "O que faltava", "Produção/min", "Renda/min"],
+    r.compras.map((c) => linha([c.nome, c.marco ? "" : `$${num(c.preco)}`, c.marco ? "" : tempo(c.espera), tempo(c.minuto), c.fama.toFixed(1), c.motivo, num(c.ritmo, 1), `$${num(c.renda)}`], "★◆".includes(c.nome[0]) ? "estrela" : "")));
+}
+
+$("campos").addEventListener("submit", (e) => e.preventDefault());
+$("campos").addEventListener("input", calcular);
+$("padrao").onclick = () => { for (const i of entradas) i.value = escrever(PADRAO[i.name]); calcular(); };
+$("copiar").onclick = async (e) => {
+  const texto = Object.keys(meus).length ? JSON.stringify(meus, null, 1) : "Sem mudanças: números iniciais.";
+  const botao = e.currentTarget;
+  try { await navigator.clipboard.writeText(texto); botao.textContent = "Copiado!"; } catch { prompt("Copie os números:", texto); }
+  setTimeout(() => (botao.textContent = "Copiar meus números"), 2000);
+};
+calcular();
+</script>
+</body>
+</html>
