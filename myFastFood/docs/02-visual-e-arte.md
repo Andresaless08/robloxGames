@@ -29,20 +29,28 @@ Cores de marca: verde-azulado `#1F8A84`, laranja queijo `#F4A63A`, creme `#FFF6E
 | **Campos** | Terra lavrada com moldura de madeira e plantas de verdade | `partida/Canteiros`, `partida/Plantas` |
 | **Currais** | Cerca com porteira, bebedouro, feno e cocho | `partida/Pasto`, `partida/Cocho` |
 | **Moinho** | Torre de pedra com pás girando | `montar-mapa`, `montar-moldes` |
-| **Cozinha** | Forno, moedor, mesa de massa, fritadeira e armário em 3D | `partida/Forno`, `Bancadas`, `Fritadeira`, `Moveis` |
+| **Cozinha, mesas e cadeiras** | Iguais às do Último Hambúrguer [Dono] | Refeitas com as mesmas medidas em `ferramentas/mapa/aparelhos.luau` |
 | **Frigorífico** | Prédio com portões, atrás do lote | `partida/Frigorifico` |
 | **Estacionamento** | Asfalto com vagas pintadas, faixa de pedestre, postes na entrada e placa; caminhão branco na vaga do delivery | Feito aqui; `montar-caminhoes` |
 | **Cercas altas** | Mesma madeira da cerca do lote, com uns 7 studs | `partida/Cerca` |
 | **Fundo** | Morros de terreno com pinheiros e pedras | `montar-lobby`, `montar-cidade` |
 | **Itens na mão** (trigo, farinha, milho, carne, hambúrguer) e boi | 3D, empilhados nas costas de quem carrega | Último Hambúrguer; copiados por `ferramentas/mapa/itens.luau` |
 | **Ícones, gestos e sons** | Os mesmos que o dono já aprovou no Último Hambúrguer | `Cliente/Ui`, `Gestos`, `Ferramentas` e `Sons`; só o gesto de sovar é novo |
-| **Telas** | Vidro escuro, botões quadrados com ícones | `Cliente/Ui`, `Cliente/Acoes` |
+| **Tela de jogar** | Placas, estoque e menu do Último Hambúrguer [Dono] | `Cliente/Hud` |
+| **Tela de construir** | Vidro azul com brilho do Vila Feliz [Dono] | `Cliente/TelaObra`, `Cliente/Vidro` |
+
+## Proporções da casa [Dono, 28/12/2026]
+O dono mandou fotos do Brookhaven como referência de tamanho e aprovou o resultado. Só as proporções vieram de lá, nada do visual.
+
+| Peça | Medida, em studs |
+|---|---|
+| Parede | 14 de altura |
+| Porta | 9, com vidro em cima |
+| Janela | Do 2 ao 11,4 |
+| Forro | Claro, por dentro |
 
 ## O que ainda não existe e precisa ser feito
-- Bicicleta de entrega e van de delivery.
-- Os 4 robôs, o carregador e as baterias.
 - Logo do My Fast Food.
-- Os 27 objetos entre as famas (alguns já existem nos dois jogos).
 
 ## Cuidados
 - **Os dois jogos originais só são lidos e copiados.** Nunca salvar nem publicar por cima deles.
@@ -74,4 +82,6 @@ O mapa inteiro sai de `ferramentas/montar-mapa.luau`, sem abrir o Studio. Ele us
 
 As árvores são os mesmos modelos gratuitos usados no Último Hambúrguer: carvalhos (98950444096614) e pinheiro (115795547297569), guardados sem scripts em `arte/arvores.rbxm`. Outro pinheiro (96840747743272) ficou de fora: a textura dele é particular e aparecia cinza.
 
-**Itens de construir:** o desenho fica em `ferramentas/mapa/moldes.luau`, o preço e o tamanho em `Catalogo.luau`, o nome em `Textos.luau` (`item.<id>`). Os três usam o mesmo `id`.
+**Itens de construir:** o desenho fica em `ferramentas/mapa/aparelhos.luau` (móveis e máquinas) ou `moldes.luau` (paredes, campos, moinho), o preço e o tamanho em `Catalogo.luau`, o nome em `Textos.luau` (`item.<id>`). Os três usam o mesmo `id`.
+
+**Cores dos móveis:** a tabela `PINTA`, em `aparelhos.luau`, diz quais peças mudam de cor. As 18 cores ficam em `Compartilhado/Cores.luau`; o número de cada uma vai para o salvamento, então cor nova entra só no fim da lista. Não mudam de cor: mesa de montagem, campos, moinho e curral.

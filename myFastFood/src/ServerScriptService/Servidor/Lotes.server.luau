@@ -7,12 +7,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Catalogo = require(Compartilhado:WaitForChild("Catalogo"))
+local Cores = require(Compartilhado:WaitForChild("Cores"))
+local Extras = require(Compartilhado:WaitForChild("Extras"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
 local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 local Tarefas = require(Compartilhado:WaitForChild("Tarefas"))
 local Textos = require(Compartilhado:WaitForChild("Textos"))
+local Moldes = ReplicatedStorage:WaitForChild("Moldes")
 local Cozinha = require(script.Parent:WaitForChild("Cozinha"))
 local Equipe = require(script.Parent:WaitForChild("Equipe"))
 local Figurantes = require(script.Parent:WaitForChild("Figurantes"))
@@ -78,6 +81,8 @@ local canais = { Gente = novoCanal("Gente"), Cozinha = novoCanal("Cozinha") }
 remotos.Parent = ReplicatedStorage
 
 type Ficha = {
+	jogador: Player,
+	x: { [string]: any }, -- [nome da novidade] = o que ela quiser lembrar enquanto o lote está aberto
 	lote: number?,
 	planta: any,
 	obra: any,
@@ -90,6 +95,7 @@ type Ficha = {
 	salvo: number, -- quando salvou
 	onde: Vector3?, -- onde fez o último trabalho, para a Agility
 	mao: Tarefas.Mao, -- um tipo de item por vez
+	maoDe: Ficha?, -- de que restaurante saiu o que está na mão
 	ocupado: boolean?, -- no meio de uma tarefa demorada
 	ultima: number, -- quando fez a última tarefa
 	presos: { string },
@@ -99,6 +105,43 @@ type Ficha = {
 }
 local fichas: { [Player]: Ficha } = {}
 local donos: { [number]: Player } = {}
+
+------------------------------------------------------------------ novidades
+-- Cada Servidor/Modulo<Nome> pode ter (todas opcionais; f = Ficha de quem tem o lote):
+--   iniciar(api)                 uma vez, quando o servidor liga
+--   entrou(f), saiu(f)           já leu da nuvem; vai sair (antes de gravar)
+--   abrir(f, agora), fechar(f)   pegou o lote (f.salao, f.cozinha e f.turma prontos); largou o lote
+--   mudou(f, agora)              o dono construiu
+--   passo(f, agora)              10 vezes por segundo, depois da cozinha e do salão
+--   guardar(f, maos)             antes de gravar: deixa em dia f.d.extra[nome]
+--   ajudou(dono, quem, tarefa, agora)  um amigo acabou de fazer uma tarefa no lote do dono
+--   devolver(f, mao)             um amigo saiu do lote com isto: se o item é da novidade, volta para f e esvazia a mão
+--   renda(f)                     quanto aumenta o que o cliente paga (%)
+--   PEDIDOS[nome](f, a, b, c)    pedido do aparelho; f é quem pediu, tenha lote ou não. Devolve nil ou o código do texto e os valores
+--   FAZER[tarefa](dono, quem, uid, agora)  o botão foi apertado: `quem` (a mão, a força) trabalha no lote de `dono`
+local api = {} :: any -- o que elas podem usar; completa no fim do arquivo
+local Modulos = {} :: { any }
+for _, nome in Extras.NOMES do
+	table.insert(Modulos, require(script.Parent:WaitForChild("Modulo" .. nome)))
+end
+-- um erro em uma novidade não para as outras
+local function todas(funcao: string, ...: any)
+	for _, m in Modulos do
+		if m[funcao] then
+			local ok, erro = pcall(m[funcao], ...)
+			if not ok then
+				warn(`{m.nome}.{funcao}: {erro}`)
+			end
+		end
+	end
+end
+local function renda(f: Ficha): number
+	local soma = Catalogo.bonus(f.planta.objetos)
+	for _, m in Modulos do
+		soma += if m.renda then m.renda(f) else 0
+	end
+	return soma
+end
 
 ------------------------------------------------------------------ salão e cozinha
 
@@ -151,7 +194,7 @@ local function abrir(jogador: Player, f: Ficha, numero: number)
 			canais.Gente.por(numero, uid, cena)
 		end,
 		pagar = function(valor, x, z, xp)
-			valor = math.floor(valor * (1 + Catalogo.bonus(f.planta.objetos) / 100) + 0.5)
+			valor = math.floor(valor * (1 + renda(f) / 100) + 0.5)
 			canais.Gente.aviso(numero, "$", { valor, x, z })
 			ganhar(jogador, f, valor, xp)
 		end,
@@ -194,6 +237,7 @@ local function abrir(jogador: Player, f: Ficha, numero: number)
 	for area, nivel in f.d.equipe do
 		f.turma:contratar(area, nivel, agora)
 	end
+	todas("abrir", f, agora)
 end
 
 Figurantes.iniciar()
@@ -219,6 +263,7 @@ local function avisar(jogador: Player)
 			bezerros = d.bezerros,
 			estoque = d.estoque,
 			comprados = d.comprados,
+			extra = d.extra,
 			presos = f.presos,
 			dica = dica(f),
 		})
@@ -241,6 +286,7 @@ local function acabar(jogador: Player)
 			f.salao:mudou(f.presos, agora)
 			f.cozinha:medir(f.planta, f.salao.preso, f.salao.balcoes, agora)
 			f.turma:mudou(f.salao.preso, agora)
+			todas("mudou", f, agora)
 			avisar(jogador)
 		end
 	end)
@@ -288,17 +334,10 @@ local function retrato(f: Ficha): any
 	end
 	local maos = f.turma:maos()
 	table.insert(maos, f.mao)
-	if f.salao.garcom then
-		table.insert(maos, { item = "lanche", n = f.salao.garcom.mao or 0 })
-	end
+	table.insert(maos, { item = "lanche", n = f.salao:nasBandejas() })
+	todas("guardar", f, maos)
 	d.cozinha = f.cozinha:guardar(maos)
-	local copia = Salvo.copiar(d)
-	-- quem está comendo pagaria daqui a pouco
-	local valor, xp = f.salao:aReceber()
-	copia.dinheiro += valor
-	copia.ganho += valor
-	copia.passo, copia.xpFama = Progresso.somarFama(copia.passo, copia.xpFama, xp)
-	return copia
+	return Salvo.copiar(d)
 end
 
 -- Espera a nuvem. Saindo, tenta mais vezes.
@@ -346,10 +385,15 @@ local function andar(jogador: Player, f: Ficha)
 end
 
 local function entrou(jogador: Player)
+	while not api.ligada do -- as novidades ainda não começaram
+		task.wait()
+	end
 	if fichas[jogador] then
 		return
 	end
 	local f: Ficha = {
+		jogador = jogador,
+		x = {},
 		d = Salvo.ler(nil),
 		salvo = os.clock(),
 		presos = {},
@@ -378,6 +422,7 @@ local function entrou(jogador: Player)
 			end
 			f.d, f.pronto, f.salvo = Salvo.ler(dados), true, os.clock()
 			andar(jogador, f)
+			todas("entrou", f)
 			avisar(jogador)
 			return
 		end
@@ -396,6 +441,9 @@ local function saiu(jogador: Player)
 	if not f then
 		return
 	end
+	if f.pronto then
+		todas("saiu", f)
+	end
 	gravando += 1
 	saindo[jogador.UserId] = true
 	task.spawn(function() -- o retrato é tirado já, antes de limpar o lote
@@ -404,6 +452,7 @@ local function saiu(jogador: Player)
 		saindo[jogador.UserId] = nil
 	end)
 	if f.lote then
+		todas("fechar", f)
 		f.salao:limpar()
 		f.turma:limpar()
 		canais.Cozinha.limpar(f.lote)
@@ -436,9 +485,16 @@ end
 -- Usa o do inventário; se não tem, compra. Devolve o código do texto quando não dá.
 local function gastar(f: Ficha, id: string): (string?, { [string]: any }?)
 	local d = f.d
+	local comum = Catalogo.serve(id)
+	if comum ~= id and Planta.contar(f.planta, comum) >= (Catalogo.limite(comum, fama(f)) or math.huge) then
+		return "build.limit" -- o móvel de luxo entra no lugar de um comum, não a mais
+	end
 	if (d.estoque[id] or 0) > 0 then
 		d.estoque[id] -= 1
 		return nil
+	end
+	if Catalogo.porId[id].premio then
+		return "build.prize"
 	end
 	local precisa = Catalogo.porId[id].fama
 	if not Progresso.liberou(fama(f), precisa) then
@@ -470,7 +526,7 @@ local function pagar(f: Ficha, oferta: { preco: number, fama: number }?): (strin
 	return nil
 end
 
-local ACOES: { [string]: (Ficha, any, any, any, any) -> (string?, { [string]: any }?) } = {}
+local ACOES: { [string]: (Ficha, any, any, any, any, any, any) -> (string?, { [string]: any }?) } = {}
 
 function ACOES.parede(f, chave, id)
 	local problema = Planta.problemaParede(f.planta, chave, id)
@@ -481,10 +537,10 @@ function ACOES.parede(f, chave, id)
 	if falta then
 		return falta, valores
 	end
-	if f.planta.paredes[chave] then
-		guardar(f, f.planta.paredes[chave])
+	for _, q in Planta.porParede(f.planta, chave, id) do -- a que estava no lugar volta inteira para o inventário
+		guardar(f, q[2])
+		f.obra:apagar("parede", q[1])
 	end
-	f.planta.paredes[chave] = id
 	f.obra:parede(chave, id)
 	return nil
 end
@@ -506,16 +562,16 @@ function ACOES.piso(f, chave, id)
 	return nil
 end
 
-local function montar(id: any, x: any, z: any, giro: any): Planta.Objeto?
+local function montar(id: any, x: any, z: any, giro: any, cor: any, detalhe: any): Planta.Objeto?
 	if not (Planta.numeroBom(x) and Planta.numeroBom(z) and Planta.numeroBom(giro)) then
 		return nil
 	end
-	local a, b, c = Planta.encaixar(x, z, giro)
-	return { id = id, x = a, z = b, giro = c }
+	local a, b, c = Planta.encaixar(id, x, z, giro)
+	return { id = id, x = a, z = b, giro = c, cor = Cores.valida(cor), detalhe = Cores.valida(detalhe) }
 end
 
-function ACOES.objeto(f, id, x, z, giro)
-	local o = montar(id, x, z, giro)
+function ACOES.objeto(f, id, x, z, giro, cor, detalhe)
+	local o = montar(id, x, z, giro, cor, detalhe)
 	local problema = if o then Planta.problemaObjeto(f.planta, o) else "build.bad_place"
 	if problema or not o then
 		return problema
@@ -524,7 +580,9 @@ function ACOES.objeto(f, id, x, z, giro)
 	if falta then
 		return falta, valores
 	end
-	f.obra:objeto(Planta.por(f.planta, id, o.x, o.z, o.giro), o)
+	local uid = Planta.por(f.planta, id, o.x, o.z, o.giro)
+	f.planta.objetos[uid] = o
+	f.obra:objeto(uid, o)
 	return nil
 end
 
@@ -533,7 +591,7 @@ function ACOES.mover(f, uid, x, z, giro)
 	if not antes then
 		return "build.bad_place"
 	end
-	local o = montar(antes.id, x, z, giro)
+	local o = montar(antes.id, x, z, giro, antes.cor, antes.detalhe)
 	local problema = if o then Planta.problemaObjeto(f.planta, o, uid) else "build.bad_place"
 	if problema or not o then
 		return problema
@@ -549,6 +607,12 @@ function ACOES.tirar(f, tipo, chave)
 	if not lista or not antes then
 		return "build.bad_place"
 	end
+	if tipo == "parede" then
+		local primeira, id = Planta.tirarParede(f.planta, chave)
+		guardar(f, id :: string)
+		f.obra:apagar(tipo, primeira :: string)
+		return nil
+	end
 	guardar(f, if tipo == "objeto" then antes.id else antes)
 	lista[chave] = nil
 	f.obra:apagar(tipo, chave)
@@ -558,7 +622,19 @@ end
 ------------------------------------------------------------------ melhorias e funcionários
 
 -- como ACOES, mas não mexem na planta: não precisa refazer telhado nem caminhos
-local COMPRAS: { [string]: (Ficha, any) -> (string?, { [string]: any }?) } = {}
+local COMPRAS: { [string]: (Ficha, any, any, any) -> (string?, { [string]: any }?) } = {}
+
+-- Pintar é de graça. `cor` que não existe na paleta volta para a original do móvel.
+function COMPRAS.pintar(f, uid, parte, cor)
+	local o = type(uid) == "string" and f.planta.objetos[uid]
+	if not o or not table.find(Cores.PARTES, parte) or not Cores.aceita(Moldes[o.id], parte) then
+		return "build.no_paint"
+	end
+	local dados: any = o
+	dados[parte] = Cores.valida(cor)
+	f.obra:pintar(uid, o)
+	return nil
+end
 
 function COMPRAS.melhorar(f, chave)
 	local existe = false
@@ -579,14 +655,15 @@ end
 -- Contrata quem ainda não trabalha na área; se já trabalha, sobe o nível.
 function COMPRAS.contratar(f, area)
 	local existe = false
-	for _, a in Progresso.AREAS do
-		existe = existe or a.area == area
+	for _, a in Progresso.TODAS do
+		-- a segunda ferramenta tem de estar no restaurante
+		existe = existe or (a.area == area and (not a.base or f.d.equipe[area] ~= nil or f.cozinha.e.k.tem[area] ~= nil))
 	end
 	if not existe then
 		return "build.bad_place"
 	end
 	local equipe = f.d.equipe
-	local problema, valores = pagar(f, if equipe[area] then Progresso.treinar(equipe, area) else Progresso.contratar(equipe))
+	local problema, valores = pagar(f, if equipe[area] then Progresso.treinar(equipe, area) else Progresso.contratar(equipe, area))
 	if not problema then
 		equipe[area] = (equipe[area] or 0) + 1
 		local agora = workspace:GetServerTimeNow()
@@ -611,7 +688,7 @@ end
 local ENTREGAS = { guardar_trigo = true, por_farinha = true, por_milho = true, moer = true, servir = true }
 local function praticar(jogador: Player, f: Ficha, tarefa: string, onde: Vector3, entregou: number)
 	local d = f.d
-	if ENTREGAS[tarefa] then
+	if ENTREGAS[tarefa] or (Tarefas.LISTA[tarefa] :: any).entrega then
 		d.forca += entregou * Progresso.XP_POR_ITEM
 	end
 	if f.onde then
@@ -638,6 +715,27 @@ local function lugar(jogador: Player, f: Ficha): Vector3?
 	return raiz and Mapa.noLote(f.lote :: number, (raiz :: BasePart).Position) or nil
 end
 
+-- Quem pode trabalhar no lote de outro. ModuloAmigos troca esta função (api.podeAjudar).
+function api.podeAjudar(_quem: Ficha, _dono: Ficha): boolean
+	return false
+end
+-- O restaurante onde a pessoa está trabalhando agora: o dela, ou o do amigo que ela visita. nil = nenhum.
+local PERTO = 30 -- studs em volta do lote que ainda são dele (estacionamento e frigorífico)
+function api.onde(q: Ficha): Ficha?
+	local raiz = q.jogador.Character and q.jogador.Character:FindFirstChild("HumanoidRootPart")
+	if not raiz then
+		return nil
+	end
+	local numero = Mapa.qualLote((raiz :: BasePart).Position, 0) or Mapa.qualLote((raiz :: BasePart).Position, PERTO)
+	local dono = numero and donos[numero]
+	local f = dono and fichas[dono]
+	return if f and f.salao and (f == q or api.podeAjudar(q, f)) then f else nil
+end
+-- Um restaurante não abastece outro: o que `q` leva e não é de `f` volta para o lote de onde saiu. ModuloAmigos troca.
+function api.devolverMao(_q: Ficha, _f: Ficha) end
+-- só quem paga pode fazer
+local DO_DONO = { comprar_bezerro = true }
+
 -- O gesto: quem desenha é o aparelho de cada um (Cliente/Gestos).
 local function gesto(jogador: Player, nome: string, item: string?, alvo: Vector3, segundos: number)
 	local boneco = jogador.Character
@@ -651,38 +749,47 @@ local function gesto(jogador: Player, nome: string, item: string?, alvo: Vector3
 end
 
 -- `uid` é o objeto da planta, ou "dock". Se demora, a resposta só volta no fim.
-local function usar(jogador: Player, f: Ficha, uid: any): (boolean, string?, { [string]: any }?)
-	if f.ocupado or not f.lote or type(uid) ~= "string" or os.clock() - f.ultima < ENTRE then
+-- `q` é quem trabalha (a mão, a força, as skills); `f` é o dono do lote (a cozinha, o dinheiro).
+local function usar(jogador: Player, q: Ficha, uid: any): (boolean, string?, { [string]: any }?)
+	if q.ocupado or type(uid) ~= "string" or os.clock() - q.ultima < ENTRE then
 		return false
 	end
-	local cabe = Progresso.carrega(f.d.forca)
+	local f = api.onde(q)
+	if not f then
+		return false
+	end
+	api.devolverMao(q, f)
+	local cabe = Progresso.carrega(q.d.forca)
 	local function qual(): (string?, Vector3?, Vector3?)
 		local o = f.planta.objetos[uid]
 		local onde = lugar(jogador, f)
-		if not onde or not (o or uid == "dock") then
+		local px, pz = Tarefas.fixo(f.cozinha.e, uid)
+		if not onde or not (o or px) then
 			return nil
 		end
-		local x1, x2, z1, z2 = Tarefas.DOCA.x, Tarefas.DOCA.x, Tarefas.DOCA.z, Tarefas.DOCA.z
 		if o then
-			x1, x2, z1, z2 = Planta.areaObjeto(o)
+			px, pz = Planta.maisPerto(o, onde.X, onde.Z)
 		end
-		local perto = Vector3.new(math.clamp(onde.X, x1, x2), onde.Y, math.clamp(onde.Z, z1, z2))
+		local perto = Vector3.new(px :: number, onde.Y, pz :: number)
 		if (perto - onde).Magnitude > LONGE then
 			return nil
 		end
-		return Tarefas.qual(f.cozinha.e, if o then o.id else "dock", uid, f.mao, cabe), onde, perto
+		return Tarefas.qual(f.cozinha.e, if o then o.id else uid, uid, q.mao, cabe), onde, perto
 	end
 	local tarefa, onde, perto = qual()
 	if not tarefa or not onde or not perto then
 		return false
 	end
+	if f ~= q and DO_DONO[tarefa] then
+		return false, "friend.owner_pays"
+	end
 	local dados = Tarefas.LISTA[tarefa]
-	gesto(jogador, dados.gesto, f.mao.item, Mapa.lote(f.lote) * perto, dados.segundos or 0.6)
+	gesto(jogador, dados.gesto, q.mao.item, Mapa.lote(f.lote) * perto, dados.segundos or 0.6)
 	if dados.segundos then
-		f.ocupado = true
+		q.ocupado = true
 		task.wait(dados.segundos)
-		f.ocupado = nil
-		if fichas[jogador] ~= f then
+		q.ocupado = nil
+		if fichas[jogador] ~= q or fichas[f.jogador] ~= f or not f.lote then
 			return false
 		end
 		-- saiu do lugar, ou alguém fez antes: não vale
@@ -691,28 +798,38 @@ local function usar(jogador: Player, f: Ficha, uid: any): (boolean, string?, { [
 			return false, "job.moved"
 		end
 	end
-	f.ultima = os.clock()
+	q.ultima = os.clock()
 	local agora = workspace:GetServerTimeNow()
-	local levava = f.mao.n
-	local problema, valores = f.cozinha:fazer(tarefa, uid, f.mao, cabe, agora, {
-		gastar = function(valor)
-			if f.d.dinheiro < valor then
-				return false
-			end
-			f.d.dinheiro -= valor
-			Estado:FireClient(jogador, { dinheiro = f.d.dinheiro })
-			return true
-		end,
-		servir = function(mesa, n)
-			return f.salao:servir(mesa, n, agora)
-		end,
-		limpar = function(mesa)
-			f.salao:limparMesa(mesa)
-		end,
-	})
-	mostrarMao(jogador, f.mao)
+	local levava, serviu = q.mao.n, 0
+	local problema, valores
+	local novo = nil
+	for _, m in Modulos do
+		novo = novo or (m.FAZER and m.FAZER[tarefa])
+	end
+	if novo then
+		problema, valores = novo(f, q, uid, agora)
+	else
+		problema, valores = f.cozinha:fazer(tarefa, uid, q.mao, cabe, agora, {
+			gastar = function(valor)
+				if f.d.dinheiro < valor then
+					return false
+				end
+				f.d.dinheiro -= valor
+				Estado:FireClient(f.jogador, { dinheiro = f.d.dinheiro })
+				return true
+			end,
+			servir = function()
+				serviu = f.salao:entregar(agora)
+			end,
+		})
+	end
+	q.maoDe = if q.mao.n > 0 then f else nil
+	mostrarMao(jogador, q.mao)
 	if not problema then
-		praticar(jogador, f, tarefa, onde, math.max(0, levava - f.mao.n))
+		praticar(jogador, q, tarefa, onde, math.max(serviu, levava - q.mao.n))
+		if f ~= q then
+			todas("ajudou", f, q, tarefa, agora)
+		end
 	end
 	return problema == nil, problema, valores
 end
@@ -720,7 +837,7 @@ end
 ------------------------------------------------------------------ a porta de entrada dos pedidos
 
 -- Resposta: true, ou false com o código do texto e os valores dele.
-Pedir.OnServerInvoke = function(jogador: Player, acao: any, a: any, b: any, c: any, d: any)
+Pedir.OnServerInvoke = function(jogador: Player, acao: any, a: any, b: any, c: any, d: any, e: any, g: any)
 	local f = fichas[jogador]
 	if not f then
 		return false, "build.bad_place"
@@ -748,6 +865,7 @@ Pedir.OnServerInvoke = function(jogador: Player, acao: any, a: any, b: any, c: a
 		if f.ocupado then
 			return false
 		end
+		api.devolverMao(f, f) -- o que é do amigo não vai para o lixo
 		f.mao = { n = 0 }
 		mostrarMao(jogador, f.mao)
 		return true
@@ -761,9 +879,23 @@ Pedir.OnServerInvoke = function(jogador: Player, acao: any, a: any, b: any, c: a
 		jogador.DevCameraOcclusionMode = if a == true then Enum.DevCameraOcclusionMode.Invisicam else Enum.DevCameraOcclusionMode.Zoom
 		return true
 	end
+	for _, m in Modulos do
+		local pedido = type(acao) == "string" and m.PEDIDOS and m.PEDIDOS[acao]
+		if pedido then
+			if not f.pronto then
+				return false
+			end
+			local problema, valores = pedido(f, a, b, c)
+			if problema then
+				return false, problema, valores
+			end
+			avisar(jogador)
+			return true
+		end
+	end
 	local compra = type(acao) == "string" and COMPRAS[acao]
 	if compra and f.lote then
-		local problema, valores = compra(f, a)
+		local problema, valores = compra(f, a, b, c)
 		if problema then
 			return false, problema, valores
 		end
@@ -774,7 +906,7 @@ Pedir.OnServerInvoke = function(jogador: Player, acao: any, a: any, b: any, c: a
 	if not f.lote or not faz then
 		return false, "build.bad_place"
 	end
-	local problema, valores = faz(f, a, b, c, d)
+	local problema, valores = faz(f, a, b, c, d, e, g)
 	if problema then
 		return false, problema, valores
 	end
@@ -782,6 +914,39 @@ Pedir.OnServerInvoke = function(jogador: Player, acao: any, a: any, b: any, c: a
 	acabar(jogador)
 	return true
 end
+
+------------------------------------------------------------------ o que as novidades podem usar
+
+api.fichas, api.donos, api.remotos, api.mapa = fichas, donos, remotos, mapa
+api.avisar = avisar -- (jogador) manda o estado inteiro ao aparelho dele
+api.mostrarMao = mostrarMao -- (jogador, mao) depois de mudar q.mao fora de FAZER
+api.guardar = guardar -- (f, id) um item a mais no inventário
+api.pagar = pagar -- (f, { preco, fama }) cobra se der; devolve o código do problema
+api.fama = fama -- (f)
+api.novoCanal = novoCanal
+api.todas = todas -- (funcao, ...) chama essa função em todas as novidades
+api.acabar = acabar -- (jogador) refaz telhado e caminhos depois de mudar a planta
+-- só uma parte do estado mudou: api.mandar(f, { dinheiro = f.d.dinheiro })
+function api.mandar(f: Ficha, partes: { [string]: any })
+	Estado:FireClient(f.jogador, partes)
+end
+-- recado na tela dele: código do texto, valores, e se é notícia boa
+function api.recado(f: Ficha, codigo: string, valores: any?, bom: boolean?)
+	Estado:FireClient(f.jogador, { recado = { codigo, valores or false, bom == true } })
+end
+-- dinheiro de cliente que não passou pelo caixa; já soma os objetos e as outras rendas
+function api.receber(f: Ficha, valor: number, xp: number?, semBonus: boolean?): number
+	valor = math.floor(valor * (if semBonus then 1 else 1 + renda(f) / 100) + 0.5)
+	ganhar(f.jogador, f, valor, xp or 0)
+	return valor
+end
+-- conta a todos os aparelhos, junto com a cozinha do lote: e[nome] = valor (uma tabela)
+function api.publicar(f: Ficha, nome: string, valor: any)
+	f.cozinha.e[nome] = valor
+	f.cozinha.sujos[nome] = true
+end
+todas("iniciar", api)
+api.ligada = true
 
 ------------------------------------------------------------------ o relógio
 
@@ -798,7 +963,8 @@ while true do
 				f.cozinha:passo(agora)
 				f.turma:passo(agora)
 				f.salao:passo(agora)
-				f.cozinha:verMesas(f.salao:mesasAgora())
+				f.cozinha:verPedidos(f.salao:pedidosAgora())
+				todas("passo", f, agora)
 				f.cozinha:enviar()
 			end)
 			if not ok then

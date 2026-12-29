@@ -125,13 +125,19 @@ local function prepararComuns()
 	-- os outros funcionários: o nome é a área em que trabalham (Progresso.AREAS)
 	local branco, palha, couro, jeans = rgb(246, 246, 242), rgb(226, 190, 112), rgb(112, 70, 42), rgb(62, 92, 140)
 	local liso = Enum.Material.SmoothPlastic
-	local c = pessoa(PELES[4], branco, rgb(70, 74, 80))
-	pentear(c, "curto", CABELOS[1], branco)
-	vestir(c, "UpperTorso", v3(1.7, 1.2, 0.12), cf(0, -0.1, -0.56), rgb(214, 82, 70)) -- avental vermelho
-	vestir(c, "LowerTorso", v3(1.7, 0.9, 0.12), cf(0, -0.25, -0.56), rgb(214, 82, 70))
-	vestir(c, "Head", v3(1.34, 0.5, 1.34), cf(0, 0.72, 0), branco, liso) -- chapéu de cozinheiro
-	vestir(c, "Head", v3(1.62, 0.6, 1.62), cf(0, 1.22, 0), branco, liso)
-	guardar(c, "kitchen")
+	-- os das máquinas: chapéu de cozinheiro, e cada um com sua cor de avental
+	for _, q in {
+		{ "mill", 2, 3, "rabo", rgb(232, 206, 150), 0.97 }, { "dough", 5, 1, "curto", rgb(238, 158, 72), 1 }, { "oven", 4, 1, "curto", rgb(214, 82, 70), 1.03 },
+		{ "grinder", 1, 4, "curto", rgb(122, 104, 92), 1.05 }, { "fryer", 3, 5, "rabo", rgb(84, 142, 92), 0.95 }, { "assembly", 1, 2, "longo", rgb(74, 126, 190), 0.98 },
+	} do
+		local c = pessoa(PELES[q[2]], branco, rgb(70, 74, 80), q[6])
+		pentear(c, q[4], CABELOS[q[3]], branco)
+		vestir(c, "UpperTorso", v3(1.7, 1.2, 0.12), cf(0, -0.1, -0.56), q[5])
+		vestir(c, "LowerTorso", v3(1.7, 0.9, 0.12), cf(0, -0.25, -0.56), q[5])
+		vestir(c, "Head", v3(1.36, 0.5, 1.36), cf(0, 0.72, 0), branco, liso)
+		vestir(c, "Head", v3(1.62, 0.6, 1.62), cf(0, 1.22, 0), branco, liso)
+		guardar(c, q[1])
+	end
 	local a = pessoa(PELES[1], rgb(120, 178, 96), jeans, 1.02)
 	pentear(a, "curto", CABELOS[3], palha)
 	vestir(a, "UpperTorso", v3(1.3, 1, 0.12), cf(0, -0.2, -0.56), jeans) -- jardineira
@@ -152,6 +158,25 @@ local function prepararComuns()
 	vestir(q, "Head", v3(0.12, 0.35, 2.2), cf(1.05, 0.74, 0), couro, liso)
 	vestir(q, "Head", v3(1.3, 0.7, 1.4), cf(0, 0.95, 0), couro, liso)
 	guardar(q, "cattle")
+	-- quem só vem nos eventos (ModuloEventos): o crítico, de terno e caderninho, e quem busca a festa
+	local terno, vermelho = rgb(44, 48, 62), rgb(196, 44, 52)
+	local cr = pessoa(PELES[2], terno, terno, 1.03)
+	pentear(cr, "curto", CABELOS[5], terno)
+	vestir(cr, "UpperTorso", v3(0.6, 1.3, 0.1), cf(0, 0.1, -0.54), branco) -- camisa e gravata-borboleta
+	vestir(cr, "UpperTorso", v3(0.55, 0.22, 0.12), cf(0, 0.62, -0.6), vermelho)
+	vestir(cr, "Head", v3(0.62, 0.13, 0.1), cf(0, -0.2, -0.62), CABELOS[5]) -- bigode
+	vestir(cr, "Head", v3(1.8, 0.1, 1.8), cf(0, 0.6, 0), terno, liso) -- cartola
+	vestir(cr, "Head", v3(1.25, 1, 1.25), cf(0, 1.12, 0), terno, liso)
+	vestir(cr, "Head", v3(1.29, 0.2, 1.29), cf(0, 0.76, 0), vermelho)
+	vestir(cr, "LeftHand", v3(0.75, 0.95, 0.12), cf(0, -0.25, -0.3) * CFrame.Angles(-0.5, 0, 0), vermelho, liso) -- caderninho
+	vestir(cr, "LeftHand", v3(0.65, 0.85, 0.14), cf(0, -0.25, -0.3) * CFrame.Angles(-0.5, 0, 0), branco, liso)
+	guardar(cr, "critic")
+	local fe = pessoa(PELES[4], rgb(244, 166, 58), jeans, 0.95)
+	pentear(fe, "longo", CABELOS[1], creme)
+	for k, cor in { verde, rgb(255, 214, 90), vermelho, creme } do -- chapéu de festa, em degraus
+		vestir(fe, "Head", v3(1.06 - k * 0.24, 0.32, 1.06 - k * 0.24), cf(0, 0.6 + k * 0.3, 0) * CFrame.Angles(0, k * 0.5, 0), cor, liso)
+	end
+	guardar(fe, "party")
 	for k, q in PESSOAS do
 		local ok, erro = pcall(function()
 			local m = pessoa(PELES[q[1]], q[2], q[3], q[6])

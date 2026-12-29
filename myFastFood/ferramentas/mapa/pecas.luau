@@ -92,6 +92,15 @@ function P.bola(pai, diametro, lugar, cor, material, nome: string?)
 	return p
 end
 
+-- meia bola lisa, achatada ou alta: `lugar` é o meio da face de baixo (a outra metade fica escondida embaixo)
+function P.cupula(pai, diametro, altura, lugar, cor, material, nome: string?)
+	local p = P.bloco(pai, v3(diametro, altura * 2, diametro), lugar, cor, material, nome)
+	local malha = Instance.new("SpecialMesh")
+	malha.MeshType = Enum.MeshType.Sphere
+	malha.Parent = p
+	return p
+end
+
 function P.barra(pai, lugar, a, b, larg, alt, cor, material)
 	return P.bloco(pai, v3(larg, alt, (b - a).Magnitude), lugar * CFrame.lookAt((a + b) / 2, b), cor, material)
 end

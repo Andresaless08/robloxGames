@@ -32,7 +32,7 @@ function Carga.por(boneco: Model, item: string, n: number)
 		local coluna, linha = (i - 1) // COLUNA, (i - 1) % COLUNA
 		local m = molde:Clone()
 		m:ScaleTo(largura / molde.PrimaryPart.Size.X)
-		m:PivotTo((tronco :: BasePart).CFrame * CFrame.new((coluna - (colunas - 1) / 2) * largura * 0.9, -0.875 + PASSO[item] * (linha + 0.5), 1.15) * CFrame.Angles(math.rad(INCLINA[item] or 0), 0, 0))
+		m:PivotTo((tronco :: BasePart).CFrame * CFrame.new((coluna - (colunas - 1) / 2) * largura * 0.9, -0.875 + (PASSO[item] or molde:GetAttribute("Passo") or 0.8) * (linha + 0.5), 1.15) * CFrame.Angles(math.rad(INCLINA[item] or 0), 0, 0))
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true

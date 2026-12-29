@@ -1,36 +1,48 @@
 -- Desenha os clientes e os funcionários de todos os lotes. O servidor só conta o que cada um faz
 -- (as "cenas" de Servidor/Salao e Servidor/Equipe); aqui se cria o boneco, se anda com ele e se anima.
+-- Quem fica numa máquina (cena.posto) mexe as mãos enquanto ela trabalha: isso se vê na cozinha do lote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Caminho = require(Compartilhado:WaitForChild("Caminho"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
+local Progresso = require(Compartilhado:WaitForChild("Progresso"))
+local RegrasEventos = require(Compartilhado:WaitForChild("RegrasEventos"))
+local Tarefas = require(Compartilhado:WaitForChild("Tarefas"))
 local Canal = require(script.Parent:WaitForChild("Canal"))
+local Cardapio = require(script.Parent:WaitForChild("Cardapio"))
 local Carga = require(script.Parent:WaitForChild("Carga"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
-local Moldes = ReplicatedStorage:WaitForChild("Moldes")
 local People = ReplicatedStorage:WaitForChild("People")
 
 local cf, v3 = CFrame.new, Vector3.new
 local LONGE, SOME = 130, 320 -- distância do lote à câmera: anima menos, depois some
 local ANIMS = { AnimAndar = "rbxassetid://507777826", AnimParado = "rbxassetid://507766388", AnimSentar = "rbxassetid://2506281703" }
 local PASSADA = 7 -- studs por segundo da animação de andar em velocidade normal
-local ASSENTO, TAMPO = 2.125, 3.0 -- alturas da cadeira e da mesa
-local TRABALHA = { garcom = true, field = true, cattle = true, kitchen = true } -- usam as duas mãos
+local ASSENTO, TAMPO = 1.47, 2.85 -- alturas da cadeira e da mesa
+local TRABALHA = { garcom = true } -- usam as duas mãos
+for _, a in Progresso.AREAS do
+	TRABALHA[a.area] = true
+end
+local cozinhas = Canal.cozinhas()
 local EMOJI = { calmo = "", fila = "⏳", feliz = "😋", furioso = "😡", triste = "😢" }
 
 local palco = Instance.new("Folder")
 palco.Name = "Crowd"
 palco.Parent = workspace
 
-type Lote = { cf: CFrame, gente: { [string]: any }, pasta: Folder, pisos: { [number]: boolean }, vePisos: number, perto: number }
+type Lote = { cf: CFrame, gente: { [string]: any }, pasta: Folder, pisos: { [number]: boolean }, vePisos: number, perto: number, marca: Instance }
 local lotes: { Lote } = {}
 for n = 1, Mapa.LOTES do
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Lot" .. n
 	pasta.Parent = palco
-	lotes[n] = { cf = Mapa.lote(n), gente = {}, pasta = pasta, pisos = {}, vePisos = 0, perto = math.huge }
+	lotes[n] = { cf = Mapa.lote(n), gente = {}, pasta = pasta, pisos = {}, vePisos = 0, perto = math.huge, marca = workspace:WaitForChild("Map"):WaitForChild("Lot" .. n) }
+end
+-- o cardápio do lote cresce com a fama
+local function fama(l: Lote): number
+	return l.marca:GetAttribute("Fama") or 0
 end
 
 ------------------------------------------------------------------ peças
@@ -51,26 +63,6 @@ local function soldar(a: BasePart, b: BasePart)
 	s.Parent = b
 end
 
--- o mesmo hambúrguer da mesa de montagem, preso a uma peça invisível no centro da base
-local function fazerLanche(): Model
-	local m = Moldes:WaitForChild("assembly"):WaitForChild("Burger"):Clone()
-	local meio, tamanho = m:GetBoundingBox()
-	local centro = bloco(nil, Vector3.one * 0.1, Color3.new())
-	centro.Name, centro.Transparency, centro.CastShadow = "Center", 1, false
-	centro.CFrame = cf(meio.Position - v3(0, tamanho.Y / 2, 0))
-	for _, p in m:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, false, true
-			soldar(centro, p)
-		end
-	end
-	centro.Parent = m
-	m.PrimaryPart = centro
-	m:ScaleTo(0.62)
-	return m
-end
-local LANCHE = fazerLanche()
-
 local function prato(pai: Instance, lugar: CFrame): Part
 	local p = bloco(pai, v3(0.08, 1.1, 1.1), Color3.fromRGB(250, 248, 242), Enum.PartType.Cylinder)
 	p.CFrame = lugar * CFrame.Angles(0, 0, math.rad(90))
@@ -79,7 +71,7 @@ end
 
 ------------------------------------------------------------------ balão em cima da cabeça
 
-local function balao(p: any)
+local function balao(l: Lote, p: any)
 	local c = p.cena
 	if not c.balao then
 		if p.balao then
@@ -100,7 +92,7 @@ local function balao(p: any)
 		Ui.criar("UICorner", { CornerRadius = UDim.new(1, 0) }, trilho)
 		local barra = Ui.criar("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0 }, trilho)
 		Ui.criar("UICorner", { CornerRadius = UDim.new(1, 0) }, barra)
-		p.balao = { gui = gui, rotulo = rotulo, lanche = lanche, trilho = trilho, barra = barra }
+		p.balao = { gui = gui, fundo = fundo, rotulo = rotulo, lanche = lanche, trilho = trilho, barra = barra }
 	end
 	p.balao.humor = nil
 	p.balao.rotulo.Text = EMOJI[c.balao] or ""
@@ -108,11 +100,12 @@ local function balao(p: any)
 	-- pedido: o desenho do hambúrguer de um lado, a quantidade (ou o humor) do outro
 	local pedido = c.balao == "pedido"
 	p.balao.lanche.Visible = pedido
+	Cardapio.tira(p.balao, fama(l), p.uid, if pedido then c.n or 1 else 0) -- em cima, o que mais pediram
 	p.balao.rotulo.Position = UDim2.fromScale(if pedido then 0.5 else 0.06, 0.06)
 	p.balao.rotulo.Size = UDim2.fromScale(if pedido then 0.44 else 0.88, if c.espera then 0.64 else 0.88)
 end
 
--- "+$56" subindo da mesa
+-- "+$56" subindo do caixa
 local function pagamento(l: Lote, valor: number, x: number, z: number)
 	if l.perto > LONGE then
 		return
@@ -259,20 +252,28 @@ local function largar(p: any)
 	end
 end
 
-local function pegarBandeja(p: any, n: number)
+local function pegarBandeja(l: Lote, p: any, n: number)
 	largar(p)
+	p.esquerdo = p.esquerdo or braco(p, "Left")
 	local m = Instance.new("Model")
 	m.Name = "Tray"
 	local base = bloco(m, v3(2.2, 0.12, 1.5), Color3.fromRGB(146, 96, 58))
 	base.Material = Enum.Material.Wood
 	base.CFrame = p.raiz.CFrame * cf(0, 0.25, -1.75)
 	base.Anchored = false
-	for k = 1, n do
-		local h = LANCHE:Clone()
-		h:PivotTo(base.CFrame * cf((k - (n + 1) / 2) * 0.72, 0.06, 0))
+	local function por(item: string, x: number, z: number)
+		local h = Cardapio.novo(item) :: any
+		h:PivotTo(base.CFrame * cf(x, 0.06, z))
 		h.PrimaryPart.Anchored = false
 		soldar(base, h.PrimaryPart)
 		h.Parent = m
+	end
+	for k = 1, n do -- o de cada amigo: os hambúrgueres perto do corpo, os acompanhamentos na outra beirada
+		local lanche, lado = RegrasEventos.escolha(fama(l), p.uid, k - 1)
+		por(lanche, (k - (n + 1) / 2) * 0.72, if lado then 0.24 else 0)
+		if lado then
+			por(lado, (k - (n + 1) / 2) * 0.55, -0.46)
+		end
 	end
 	soldar(p.raiz, base)
 	m.Parent = p.modelo
@@ -284,6 +285,10 @@ local function parar(p: any)
 		p.lanche:Destroy()
 		p.prato:Destroy()
 		p.lanche, p.prato = nil, nil
+		if p.lado then
+			p.lado:Destroy()
+			p.lado = nil
+		end
 	end
 end
 
@@ -291,28 +296,7 @@ local function apagar(p: any)
 	if p.modelo then
 		p.modelo:Destroy()
 	end
-	if p.pratos then
-		p.pratos:Destroy()
-	end
 	parar(p)
-end
-
--- pratos sujos, um em cada lugar de quem comeu (a mesma ordem de cadeiras do servidor)
-local LUGARES = { 0, 2, 1, 3 }
-local function sujar(l: Lote, p: any)
-	local c = p.cena
-	local m = Instance.new("Model")
-	m.Name = "Dirty"
-	for k = 1, math.min(c.sujo, 4) do
-		local lugar = l.cf * cf(c.p[1][1], TAMPO, c.p[1][2]) * CFrame.Angles(0, math.rad(c.giro + 90 * LUGARES[k]), 0) * cf(0.15, 0.04, 1.5)
-		prato(m, lugar)
-		for q = 1, 3 do
-			local farelo = bloco(m, v3(0.22, 0.06, 0.16), if q == 1 then Color3.fromRGB(196, 70, 50) else Color3.fromRGB(196, 140, 78))
-			farelo.CFrame = lugar * CFrame.Angles(0, q * 2.1 + k, 0) * cf(0.25, 0.06, 0)
-		end
-	end
-	m.Parent = l.pasta
-	p.pratos = m
 end
 
 ------------------------------------------------------------------ o que o servidor conta
@@ -333,14 +317,11 @@ local function receber(n: number, uid: string, cena: any)
 		return
 	end
 	if not p then
-		p = { cena = cena }
+		p = { cena = cena, uid = uid }
 		l.gente[uid] = p
 	end
 	p.cena = cena
 	p.mudou = true
-	if cena.sujo and not p.pratos then
-		sujar(l, p)
-	end
 end
 
 ------------------------------------------------------------------ a cada quadro
@@ -386,22 +367,30 @@ local function comer(l: Lote, p: any, agora: number)
 		return false
 	end
 	if not p.lanche then
-		p.lanche = LANCHE:Clone()
+		local lanche, lado = RegrasEventos.escolha(fama(l), p.uid, 0)
+		p.lanche = Cardapio.novo(lanche)
 		p.lanche.Parent = l.pasta
 		p.prato = prato(l.pasta, l.cf)
 		p.mordidas = 0
+		if lado and l.perto < LONGE then -- de longe não se vê: menos peças
+			p.lado = Cardapio.novo(lado)
+			p.lado.Parent = l.pasta
+		end
 	end
 	local alturaDaRaiz = l.cf:PointToObjectSpace(p.raiz.Position).Y
-	local naMesa = p.raiz.CFrame * cf(0.15, TAMPO + 0.04 - alturaDaRaiz, -1.9)
+	local naMesa = p.raiz.CFrame * cf(0.15, TAMPO + 0.04 - alturaDaRaiz, -1.65)
 	local boca = p.raiz.CFrame:PointToObjectSpace(p.cabeca.Position) + v3(0.05, -0.62, -p.cabeca.Size.Z / 2 - 0.35)
 	local ciclo = k * 4 % 1
 	local sobe = suave(math.clamp(if ciclo < 0.55 then (ciclo - 0.25) / 0.2 else 1 - (ciclo - 0.75) / 0.2, 0, 1))
 	local mordidas = math.floor(k * 4 + 0.4)
 	if mordidas ~= p.mordidas then
 		p.mordidas = mordidas
-		p.lanche:ScaleTo(0.62 * math.max(0.4, 1 - mordidas * 0.17))
+		p.lanche:ScaleTo(Cardapio.ESCALA * math.max(0.4, 1 - mordidas * 0.17))
 	end
 	p.prato.CFrame = naMesa * CFrame.Angles(0, 0, math.rad(90))
+	if p.lado then
+		p.lado:PivotTo(naMesa * cf(0.68, -0.04, -0.1))
+	end
 	local lanche = naMesa:Lerp(p.raiz.CFrame * cf(boca), sobe) * cf(0, 0.05, 0)
 	p.lanche:PivotTo(lanche)
 	if p.direito then
@@ -410,10 +399,7 @@ local function comer(l: Lote, p: any, agora: number)
 	return true
 end
 
-local function atualizar(l: Lote, p: any, agora: number, dt: number)
-	if p.pratos then
-		return
-	end
+local function atualizar(l: Lote, p: any, agora: number, dt: number, k: any)
 	if not p.modelo and not criarBoneco(l, p) then
 		return
 	end
@@ -443,13 +429,13 @@ local function atualizar(l: Lote, p: any, agora: number, dt: number)
 
 	if p.mudou then
 		p.mudou = false
-		balao(p)
+		balao(l, p)
 		Carga.por(p.modelo, if c.carga then c.carga[1] else "", if c.carga then c.carga[2] else 0)
 		local leva = c.leva or 0
 		if leva ~= (p.leva or 0) then
 			p.leva = leva
 			if leva > 0 then
-				pegarBandeja(p, leva)
+				pegarBandeja(l, p, leva)
 			else
 				largar(p)
 			end
@@ -477,11 +463,11 @@ local function atualizar(l: Lote, p: any, agora: number, dt: number)
 	if p.leva and p.leva > 0 and p.direito and p.esquerdo then
 		p.direito.alvo.Position, p.esquerdo.alvo.Position = v3(1, 0.15, -1.6), v3(-1, 0.15, -1.6)
 		direita, esquerda = true, true
-	elseif c.faz and p.direito then
+	elseif (c.faz or (c.posto and k and Tarefas.dentro(k, c.posto) > 0)) and p.direito then
 		local s = agora * 9
-		p.direito.alvo.Position = v3(0.5 + math.sin(s) * 0.45, 0.2 + (if c.faz == "limpa" then 0 else math.abs(math.cos(s)) * 0.4), -1.7)
+		p.direito.alvo.Position = v3(0.5 + math.sin(s) * 0.45, 0.2 + math.abs(math.cos(s)) * 0.4, -1.7)
 		direita = true
-		if c.faz == "pega" and p.esquerdo then
+		if p.esquerdo then
 			p.esquerdo.alvo.Position = v3(-0.5 - math.sin(s + 1) * 0.4, 0.2 + math.abs(math.sin(s)) * 0.4, -1.6)
 			esquerda = true
 		end
@@ -517,7 +503,7 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			local passou = if l.perto > LONGE then dt * 4 else dt
 			for uid, p in l.gente do
-				atualizar(l, p, agora, passou)
+				atualizar(l, p, agora, passou, cozinhas[n] and cozinhas[n].k)
 				if p.morreu then
 					local k = (relogio - p.morreu) / 0.4
 					if k >= 1 then

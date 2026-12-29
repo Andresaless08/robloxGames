@@ -2,6 +2,7 @@
 --!optimize 2
 -- Por onde as pessoas andam dentro de um lote, desviando de paredes e móveis.
 -- Só contas, em medidas do lote. A grade vem de Planta.grade (quadradinhos de 1 stud).
+local Catalogo = require(script.Parent:WaitForChild("Catalogo"))
 local Mapa = require(script.Parent:WaitForChild("Mapa"))
 local Planta = require(script.Parent:WaitForChild("Planta"))
 
@@ -22,6 +23,7 @@ Caminho.celula = celula
 local function centro(c: number): (number, number)
 	return (c - 1) % L + 0.5 - METADE, (c - 1) // L + 0.5 - METADE
 end
+Caminho.centro = centro
 
 -- Quadradinhos livres em volta de um retângulo, sem parede no meio.
 local function emVolta(p: Planta.Dados, preso: { boolean }, x1, x2, z1, z2, alcance: number): Metas
@@ -42,11 +44,57 @@ local function emVolta(p: Planta.Dados, preso: { boolean }, x1, x2, z1, z2, alca
 end
 
 function Caminho.pertoDoObjeto(p: Planta.Dados, preso: { boolean }, uid: string): Metas
-	local x1, x2, z1, z2 = Planta.areaObjeto(p.objetos[uid])
-	return emVolta(p, preso, x1, x2, z1, z2, 2)
+	local metas = {}
+	for _, q in Planta.areas(p.objetos[uid]) do
+		for c in emVolta(p, preso, q[1], q[2], q[3], q[4], 2) do
+			metas[c] = true
+		end
+	end
+	return metas
+end
+-- Onde fica parado quem trabalha neste objeto: do lado de trás (lado 1) ou da frente (-1), no lugar livre mais
+-- perto do meio e longe dos `outros` pontos. nil = todo cercado.
+function Caminho.posto(p: Planta.Dados, preso: { boolean }, uid: string, lado: number, outros: { { number } }?): { number }?
+	local o = p.objetos[uid]
+	local a, longe = math.rad(o.giro), lado * (Catalogo.porId[o.id].fundo / 2 + 1.5)
+	local x, z = o.x + longe * math.sin(a), o.z + longe * math.cos(a)
+	local melhor, menor = nil, math.huge
+	for c in Caminho.pertoDoObjeto(p, preso, uid) do
+		local cx, cz = centro(c)
+		local d = (cx - x) ^ 2 + (cz - z) ^ 2
+		for _, q in outros or {} do
+			d += if (cx - q[1]) ^ 2 + (cz - q[2]) ^ 2 < 5 then 1000 else 0
+		end
+		if d < menor then
+			melhor, menor = { cx, cz }, d
+		end
+	end
+	return melhor
 end
 function Caminho.pertoDoPonto(p: Planta.Dados, preso: { boolean }, x: number, z: number, alcance: number): Metas
 	return emVolta(p, preso, x, x, z, z, alcance)
+end
+
+-- O quadradinho livre mais perto daqui, para quem ficou no lugar de uma parede ou móvel novo.
+function Caminho.livre(preso: { boolean }, x: number, z: number): (number, number)
+	local c = celula(x, z)
+	if not c or not preso[c] then
+		return x, z
+	end
+	local fx, fz, menor = x, z, math.huge
+	for dx = -8, 8 do
+		for dz = -8, 8 do
+			local v = celula(x + dx, z + dz)
+			if v and not preso[v] then
+				local cx, cz = centro(v)
+				local d = (cx - x) ^ 2 + (cz - z) ^ 2
+				if d < menor then
+					fx, fz, menor = cx, cz, d
+				end
+			end
+		end
+	end
+	return fx, fz
 end
 
 -- A abertura da cerca, na frente do lote.
@@ -271,7 +319,7 @@ end
 -- O que falta andar passa por algum lugar que estava livre e agora está tapado?
 function Caminho.tapou(antes: { boolean }, agora: { boolean }, pontos: { Ponto }, andou: number): boolean
 	local total = Caminho.comprimento(pontos)
-	for d = math.max(0, andou), total, 0.4 do
+	for d = math.clamp(andou, 0, total), total, 0.4 do -- quem já chegou confere onde está
 		local x, z = Caminho.em(pontos, d)
 		local c = celula(x, z)
 		if c and agora[c] and not antes[c] then

@@ -8,23 +8,25 @@
 
 | Etapa | O que entrega | Situação |
 |---|---|---|
-| 1 | Mapa, construção, clientes e garçom | **Pronta** (falta testar em celular de verdade) |
+| 1 | Mapa, construção, clientes e caixa | **Pronta** (falta testar em celular de verdade) |
 | 2 | Fazer o hambúrguer, do campo ao balcão | **Pronta** (falta testar com 2 jogadores de verdade) |
 | 3 | Fama até 1.0, compras, funcionários e salvamento | **Pronta** (falta conferir o salvamento na versão publicada) |
-| 4 | Primeiros 10 minutos e amigo ajudando | Não começou |
+| 4 | Primeiros 10 minutos e amigo ajudando | **Pronta** (falta testar com uma criança e com um amigo de verdade) |
 | 5 | Teste com crianças | Não começou |
-| 6 | Fama até 3.0, bicicleta, van, veículos e ranking | Não começou |
-| 7 | Fama até 5.0, caminhão e robôs | Não começou |
+| 6 | Fama até 3.0, bicicleta, van, veículos e ranking | **Pronta** (falta conferir o ranking com a nuvem) |
+| 7 | Fama até 5.0, caminhão e robôs | **Pronta** (falta jogar com calma até o fim) |
 
-**Próximo passo:** o dono jogar a versão publicada (já com a etapa 3), sair e voltar, para conferir o salvamento; depois, primeiros 10 minutos e amigo ajudando (etapa 4).
+**Próximo passo:** jogar a versão publicada, sair e voltar para conferir o salvamento, e chamar as crianças (etapa 5).
 
 ## Para você, agora 👤
 
 - [ ] Jogar a versão de teste no computador: https://www.roblox.com/games/97794129170079
 - [ ] Jogar no celular e ver se roda liso e se os botões são bons de apertar
-- [ ] Dizer o que achou do visual e do jeito de construir
+- [ ] Dizer o que achou do visual novo: móveis, cores, grid e telas (já na versão publicada)
 - [ ] Limitar o jogo a 6 jogadores por servidor, em create.roblox.com
 - [x] Projeto enviado para o GitHub (28/12/2026)
+- [ ] Autorizar a publicação das etapas 4, 6 e 7 e das novas proporções da casa
+- [x] Etapas 4, 6 e 7 e a segunda ferramenta publicadas (privado) e enviadas ao GitHub, autorizado pelo dono (28/12/2026)
 
 ## Decisões que faltam 👤
 
@@ -34,15 +36,39 @@
 - [ ] O funcionário do Gado compra os bezerros sozinho a partir da fama 1.0? 💡 Está assim, com botão de ligar e desligar, e sempre deixa pelo menos $100
 - [ ] Toldo, luminárias e letreiro: a lanchonete já começa com eles, mas estão na lista de compras. Tirar do começo ou trocar por outros objetos?
 
-**Antes da etapa 6**
-- [ ] Cardápio: só coisas em volta do hambúrguer (batata, refrigerante, milk-shake) ou também pizza, frango e hot dog?
-- [ ] Qualidade: o "prato perfeito", que paga mais, entra no jogo? 💡
-- [ ] Funcionário escolhe especialidade (Rápido, Forte ou Caprichoso) nos níveis 5 e 10? 💡
+**Do grid, das cores e das telas** (já no jogo do jeito sugerido)
+- [ ] Parede, janela e porta duplas custam o dobro ($20, $30, $40)? 💡 Está assim
+- [ ] Portas abrem sozinhas quando alguém chega perto? 💡 Está assim
+- [ ] Pintar é de graça? 💡 Está assim (no Vila Feliz custa 20 moedas)
+- [ ] Esconder a lista de jogadores do Roblox, que cobriria o menu? 💡 Está assim
 
-**Antes da etapa 7**
-- [ ] Ganho parado: a equipe rende 25% com você fora, até 2 h por dia? 💡
-- [ ] Estrela Dourada: recomeço opcional depois da fama 5.0, com +25% de ganho? 💡
-- [ ] Robôs: de cada 4 paradas, 3 são bateria e 1 é defeito? 💡
+**Funcionário por máquina** (ideia do dono, 28/12/2026; **pronto**)
+- Decidido: cada máquina pode ter um funcionário, parado de frente para ela. Com ele, só ele usa a máquina, e quem sobe de nível é o funcionário, não a máquina.
+- [x] Caixa, moinho, massa, forno, moedor, fritadeira e montagem: funcionário parado, só ele usa, e o cartão contrata e melhora
+- [x] Quem já tinha comprado cozinheiro ou nível de máquina recebe os funcionários que rendem o mesmo
+- [ ] A "caixa registradora" dos Extras virou pote de gorjetas, para não haver dois caixas 💡
+- [x] Contas do simulador refeitas: 11,5 h até a fama 5.0 para quem compra também as segundas ferramentas (12,5 h sem elas)
+- [x] O 1º funcionário de cada ferramenta custa sempre $150 (decisão do dono, 28/12/2026)
+- [x] 2ª ferramenta de cada tipo (menos o caixa), cada uma com o seu funcionário, por $1.500 (decisão do dono, 28/12/2026)
+- [ ] Preço da 2ª ferramenta ($500) e fama 1.0 para liberar: sugestão, o dono pode mudar 💡
+- [ ] Preço de cada nível do funcionário, de $300 a $220 mil 💡
+- [x] O funcionário manda o que faz direto para a máquina seguinte; onde não há ninguém, o jogador leva (decisão do dono)
+- [x] A seta manda repor o estoque antes de acabar, e continua avisando dos bezerros enquanto o vaqueiro não compra sozinho
+
+**Das etapas 4, 6 e 7** (já no jogo do jeito sugerido; se não gostar, é fácil mudar ou tirar)
+- [ ] Cardápio só em volta do hambúrguer: refrigerante, batata, cheeseburger, milk-shake e duplo dourado 💡
+- [ ] Prêmios dos primeiros 10 minutos e bônus de quem ajuda (15% de um hambúrguer por trabalho) 💡
+- [ ] Hora do Movimento, festa de aniversário, crítico e desafio da semana 💡
+- [ ] Pedidos urgentes, que pagam 2x 💡
+- [ ] Bicicleta do jogador $250 (fama 0.5) e carro $1.500 (fama 1.5) 💡
+- [ ] Robôs: de cada 4 paradas, 3 são bateria e 1 é defeito 💡
+- [ ] Baterias melhores por $150 mil e $300 mil 💡
+
+**Ideias que ficaram de fora até você decidir**
+- [ ] "Prato perfeito", que paga mais 💡
+- [ ] Funcionário escolhe especialidade nos níveis 5 e 10 💡
+- [ ] Ganho parado: a equipe rende 25% com você fora, até 2 h por dia 💡
+- [ ] Estrela Dourada: recomeço opcional depois da fama 5.0 💡
 
 ## Etapa 1: mapa, construção e clientes
 
@@ -64,11 +90,16 @@
 - [x] Aviso quando ninguém consegue chegar em um item
 - [x] Dinheiro, preços e limites conferidos pelo servidor
 - [x] Só o dono constrói no lote
+- [x] Grid no chão: 1 quadrado = 1 personagem; parede, janela e porta de 1 e de 2 quadrados; mesa com cadeiras em 5 quadrados (decisão do dono, 28/12/2026)
+- [x] Mesas, cadeiras e aparelhos iguais aos do Último Hambúrguer (pedido do dono, 28/12/2026)
+- [x] 18 cores para os móveis, como no Vila Feliz
+- [x] Parede, porta e janela mais altas, com o Brookhaven de referência (aprovado pelo dono, 28/12/2026)
+- [x] Tela de jogar do Último Hambúrguer e tela de construir do Vila Feliz, conferidas no computador e no simulador de celular do Studio
 
-**Clientes e garçom**
+**Clientes e caixa**
 - [x] Clientes chegam pela estrada em grupos de 1 a 4
 - [x] Entram, acham uma mesa livre, sentam e pedem; sem mesa, esperam na calçada
-- [x] Garçom leva o pedido e limpa a mesa
+- [x] Um do grupo faz fila no caixa e leva a bandeja; os amigos já sentam; ninguém limpa mesa (decisão do dono, 28/12/2026)
 - [x] Cliente come, paga e vai embora
 - [x] Cliente não desiste: com a demora fica triste e depois furioso, de rosto vermelho e soltando fumaça (decisão do dono, 28/12/2026)
 - [x] Paciência bem longa até a fama 0.9
@@ -93,7 +124,7 @@
 
 **Servir**
 - [x] Montar o hambúrguer e pôr no balcão
-- [x] Servir, receber o dinheiro e limpar a mesa (o garçom faz, e o jogador também pode)
+- [x] Entregar o pedido e receber no caixa (o jogador, ou o funcionário quando houver)
 - [x] Mostrar o que a pessoa está carregando: nas costas e na tela, até 5 de um tipo
 - [x] Seta e frase com o próximo passo, e etiquetas com o estoque em cima das máquinas
 - [x] Itens, ícones, gestos e sons do Último Hambúrguer
@@ -116,27 +147,29 @@
 
 **Compras e melhorias**
 - [x] Liberar as mesas pela fama: 3 no começo, 5 na 1.0 e 10 na 2.0, com preço fixo por fase
-- [x] Níveis do forno, moedor e fritadeira
+- [x] Níveis de quem trabalha no forno, no moedor, na fritadeira e nas outras máquinas
 - [x] Níveis do trigo, do milho e do gado: poucos campos, que rendem mais
-- [x] Os 3 primeiros objetos: lixeira, placa na calçada e caixa registradora
+- [x] Clicar na máquina abre o cartão com o tempo de agora, o tempo com a melhoria, o preço e o botão (pedido do dono, 28/12/2026)
+- [x] Os 3 primeiros objetos: lixeira, placa na calçada e pote de gorjetas
 
 **Funcionários e personagem**
-- [x] Contratar os 2 primeiros: um por área (Campo, Gado, Cozinha, Salão)
+- [x] Contratar na ordem que quiser: um por máquina, mais o do campo e o do gado
 - [x] Subir o nível deles: mais rápidos e carregando mais
 - [x] Strength: carregar mais itens
 - [x] Agility: andar mais rápido
-- [x] Garçom deixou de ser grátis: sem ele, o jogador serve e limpa, e as dicas ensinam isso
+- [x] Sem funcionário no caixa, o jogador entrega os pedidos, e as dicas ensinam isso
 - [x] Funcionários desviam de paredes, param e recalculam quando o dono constrói
 - [ ] Conferir o salvamento de verdade, na versão publicada: jogar, sair, voltar (no Studio ele só vale na memória)
 - [ ] Ver no jogo quanto tempo leva até a fama 1.0 e ajustar os números
 
 ## Etapa 4: primeiros 10 minutos e amigos
 
-- [ ] Ensinar com uma seta por vez: servir, fazer pão, pôr uma mesa, fazer carne, contratar
-- [ ] Dizer o que está travando: "Faltam lugares", "A cozinha não dá conta"
-- [ ] Convidar amigo para ajudar
-- [ ] Amigo trabalha com as skills dele, mas não constrói
-- [ ] Amigo ganha um bônus, sem tirar nada do dono 💡
+- [x] Ensinar com uma seta por vez: servir, fazer pão, pôr uma mesa, fazer carne, contratar
+- [x] Dizer o que está travando: "Faltam lugares", "A cozinha não dá conta"
+- [x] Convidar amigo para ajudar
+- [x] Amigo trabalha com as skills dele, mas não constrói
+- [x] Amigo ganha um bônus, sem tirar nada do dono 💡
+- [ ] Amigo ajudando testado com 2 jogadores de verdade
 - [ ] Uma criança consegue jogar sozinha no celular
 
 ## Etapa 5: teste com crianças
@@ -150,46 +183,48 @@
 ## Etapa 6: fama até 3.0
 
 **Delivery**
-- [ ] Quadro de pedidos, embalar em pacote de 1 ou caixa de 10, levar ao veículo
-- [ ] Bicicleta na fama 2.0 (10 pedidos por viagem)
-- [ ] Van na fama 3.0 (40 pedidos por viagem)
-- [ ] Veículo vai até a Central de Entregas e volta com o dinheiro
-- [ ] Desenhar a bicicleta de entrega e a van
+- [x] Quadro de pedidos, embalar em pacote de 1 ou caixa de 10, levar ao veículo
+- [x] Bicicleta na fama 2.0 (10 pedidos por viagem)
+- [x] Van na fama 3.0 (40 pedidos por viagem)
+- [x] Veículo vai até a Central de Entregas e volta com o dinheiro
+- [x] Desenhar a bicicleta de entrega e a van
 
 **Veículos do jogador**
-- [ ] Comprar carro e bicicleta na loja da praça
-- [ ] Dirigir pelas estradas e estacionar na vaga
-- [ ] Pedidos urgentes, que o jogador entrega com o próprio veículo 💡
+- [x] Comprar carro e bicicleta na loja da praça
+- [x] Dirigir pelas estradas e estacionar na vaga
+- [x] Pedidos urgentes, que o jogador entrega com o próprio veículo 💡
 
 **Ranking**
-- [ ] Ranking geral: todo o dinheiro ganho na vida, incluindo o já gasto
-- [ ] Ranking da semana, separado por fama 💡
+- [x] Ranking geral: todo o dinheiro ganho na vida, incluindo o já gasto
+- [x] Ranking da semana, separado por fama 💡
+- [ ] Conferir o ranking com vários jogadores, na versão publicada
 
 **Mais conteúdo**
-- [ ] 3º e 4º funcionários
-- [ ] Novidades do cardápio, uma por fama inteira
-- [ ] Decoração que aumenta a gorjeta
-- [ ] Mais 9 objetos, da máquina de refrigerante ao letreiro luminoso
-- [ ] Hora do Movimento: casa cheia por 90 segundos 💡
-- [ ] Crítico, desafio da semana e pedido especial 💡
+- [x] A cozinha dá conta do salão e de todos os veículos nas famas 2, 3 e 4 (simulação)
+- [x] Novidades do cardápio, uma por fama inteira
+- [x] Decoração que aumenta a gorjeta
+- [x] Mais 9 objetos, da máquina de refrigerante ao letreiro luminoso
+- [x] Hora do Movimento: casa cheia por 90 segundos 💡
+- [x] Crítico, desafio da semana e pedido especial 💡
 
 ## Etapa 7: fama até 5.0
 
-- [ ] Caminhão na fama 4.0 (150 pedidos por viagem)
-- [ ] Últimos níveis das máquinas, dos campos e dos funcionários
-- [ ] Os últimos 15 objetos, dos bancos na calçada à estátua do dono
+- [x] Caminhão na fama 4.0 (150 pedidos por viagem)
+- [x] Últimos níveis dos campos e dos funcionários
+- [x] Os últimos 15 objetos, dos bancos na calçada à estátua do dono
 
 **Burger Factory, a compra enorme ($2,05 milhões)**
-- [ ] Segundo caminhão
-- [ ] Robô do campo
-- [ ] Robô do gado
-- [ ] Robô da cozinha
-- [ ] Robô do salão e delivery
-- [ ] Robô para em um momento sorteado, entre 8 e 13 minutos
-- [ ] Carregador, troca de bateria e conserto
-- [ ] Baterias melhores, compradas só com dinheiro do jogo 💡
-- [ ] Desenhar os 4 robôs, o carregador e as baterias
-- [ ] Prêmio final: hambúrguer dourado gigante, título e visual dourado 💡
+- [x] Segundo caminhão
+- [x] Robô do campo
+- [x] Robô do gado
+- [x] Robô da cozinha
+- [x] Robô do salão e delivery
+- [x] Robô para em um momento sorteado, entre 8 e 13 minutos
+- [x] Carregador, troca de bateria e conserto
+- [x] Baterias melhores, compradas só com dinheiro do jogo 💡
+- [x] Desenhar os 4 robôs, o carregador e as baterias
+- [ ] Jogar com calma da fama 3.0 à 5.0 e ajustar os números
+- [x] Prêmio final: hambúrguer dourado gigante, título e visual dourado 💡
 
 ## Antes de abrir para todo mundo
 

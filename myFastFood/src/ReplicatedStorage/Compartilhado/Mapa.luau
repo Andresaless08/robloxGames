@@ -13,7 +13,7 @@ local METADE = Mapa.LOTE / 2
 
 -- Peças fixas do mapa, em volta de cada lote (centro, no eixo do lote).
 Mapa.FRIGORIFICO = Vector3.new(0, 0, METADE + 20)
-Mapa.VAGA_DELIVERY = Vector3.new(35, 0, -METADE - 19)
+Mapa.PATIO_DELIVERY = 10 -- quanto o estacionamento é mais largo do lado direito: as vagas do delivery (lugares em RegrasEntregas)
 
 -- Estacionamento: entre a estrada e o lote, fora da área de construir. Veículo não passa dele.
 Mapa.ESTACIONAMENTO = Vector3.new(86, 0, 44) -- largura e fundo

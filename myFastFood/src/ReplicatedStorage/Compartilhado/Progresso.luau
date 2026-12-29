@@ -42,13 +42,11 @@ function Progresso.liberou(fama: number, precisa: number?): boolean
 	return fama + QUASE >= (precisa or 0)
 end
 
------------------------------------------------------------------- melhorias de campos, gado e máquinas
+------------------------------------------------------------------ melhorias de campos, gado e frigorífico
 
--- `chave` vai para o salvamento: nunca mude. `item` é o do Catalogo que ela melhora.
+-- `chave` vai para o salvamento: nunca mude ("forno", "frita" e "moedor" já foram usadas). `item` é o do
+-- Catalogo que ela melhora. As máquinas não têm nível: quem evolui é o funcionário delas.
 Progresso.MELHORIAS = {
-	{ chave = "forno", item = "oven", icone = "forno" },
-	{ chave = "frita", item = "fryer", icone = "frigideira" },
-	{ chave = "moedor", item = "grinder", icone = "moedor" },
 	{ chave = "trigo", item = "field_wheat", icone = "trigo" },
 	{ chave = "milho", item = "field_corn", icone = "milho" },
 	{ chave = "bois", item = "pen", icone = "vaca" },
@@ -63,9 +61,16 @@ function Progresso.nivel(niveis: Niveis?, chave: string): number
 	return math.clamp(niveis and niveis[chave] or 1, 1, #Numeros[chave .. "Valores"])
 end
 
--- Quanto vale agora: pães por fornada, segundos por carne, trigos por campo...
+-- Quanto vale agora: trigos por campo, bois por curral, carnes por boi...
 function Progresso.valor(niveis: Niveis?, chave: string): number
 	return Numeros[chave .. "Valores"][Progresso.nivel(niveis, chave)]
+end
+
+-- Segundos para sair uma unidade (um trigo, um boi...) neste nível.
+Progresso.FRIGORIFICO = 8 -- segundos por boi
+function Progresso.segundos(chave: string, nivel: number): number
+	local rodada = { trigo = Numeros.segundosCrescer, milho = Numeros.segundosCrescer, bois = Numeros.segundosBoi, carnes = Progresso.FRIGORIFICO }
+	return rodada[chave] / Numeros[chave .. "Valores"][nivel]
 end
 
 -- O próximo nível, ou nil se já é o último.
@@ -79,25 +84,97 @@ end
 
 ------------------------------------------------------------------ funcionários: um por área
 
--- a área vai para o salvamento: nunca mude
+-- A área vai para o salvamento: nunca mude ("kitchen" já foi usada). `item` = a máquina em que ele fica
+-- parado, e que ninguém mais usa; sem `item`, anda pelo lote.
 Progresso.AREAS = {
-	{ area = "salon", icone = "bandeja" },
-	{ area = "kitchen", icone = "chefe" },
 	{ area = "field", icone = "trigo" },
 	{ area = "cattle", icone = "vaca" },
+	{ area = "mill", item = "mill", icone = "moinho" },
+	{ area = "dough", item = "dough", icone = "rolo" },
+	{ area = "oven", item = "oven", icone = "forno" },
+	{ area = "grinder", item = "grinder", icone = "moedor" },
+	{ area = "fryer", item = "fryer", icone = "frigideira" },
+	{ area = "assembly", item = "assembly", icone = "hamburguer" },
+	{ area = "salon", item = "checkout", icone = "bandeja" },
 }
+Progresso.daMaquina = {} :: { [string]: string } -- item -> área de quem trabalha nele
+for _, a in Progresso.AREAS do
+	if a.item then
+		Progresso.daMaquina[a.item] = a.area
+	end
+end
+
+-- A segunda ferramenta igual tem o seu próprio funcionário: a área é a do item com "2" no fim ("oven2"), e também vai
+-- para o salvamento. O caixa é um só. `base` = a área da primeira.
+Progresso.TODAS = table.clone(Progresso.AREAS) :: { any }
+for _, a in Progresso.AREAS do
+	if a.item and a.area ~= "salon" then
+		table.insert(Progresso.TODAS, { area = a.area .. "2", item = a.item, icone = a.icone, base = a.area })
+	end
+end
+function Progresso.base(area: string): string
+	return (string.gsub(area, "2$", ""))
+end
+-- Alguém trabalha numa das duas?
+function Progresso.alguem(equipe: Niveis, area: string): boolean
+	return equipe[area] ~= nil or equipe[area .. "2"] ~= nil
+end
+-- "oven" ou, se este é o segundo forno do lote, "oven2". O segundo é o que foi posto por último.
+function Progresso.lugar(objetos: { [string]: any }, uid: string): string
+	local id = objetos[uid].id
+	if Progresso.daMaquina[id] and id ~= "checkout" then
+		for outro, o in objetos do
+			if o.id == id and tonumber(outro) < tonumber(uid) then
+				return id .. "2"
+			end
+		end
+	end
+	return id
+end
+
+-- a posição de cada uma em Numeros.postoFator; o caixa tem conta própria (Progresso.atender)
+Progresso.POSTOS = { mill = 1, dough = 2, oven = 3, grinder = 4, fryer = 5, assembly = 6 } :: { [string]: number }
+for _, a in Progresso.TODAS do
+	Progresso.POSTOS[a.area] = Progresso.POSTOS[a.base or a.area]
+end
+local JUNTOS = { 2, 2, 4, 4, 6, 8, 8, 12, 12, 16 } -- quantos faz de uma vez em cada nível, no forno e na fritadeira
+local UM_POR_VEZ = { grinder = true, assembly = true }
+
+-- Segundos do funcionário para cada unidade, e quantas ele faz de uma vez.
+function Progresso.posto(area: string, nivel: number): number
+	return Numeros.postoSegundos[math.clamp(nivel, 1, #Numeros.postoSegundos)] * Numeros.postoFator[Progresso.POSTOS[area]]
+end
+function Progresso.juntos(area: string, nivel: number): number
+	local n = JUNTOS[math.clamp(nivel, 1, #JUNTOS)]
+	return if UM_POR_VEZ[Progresso.base(area)] then math.ceil(n / 4) else n
+end
+
+-- Segundos por unidade sem funcionário, só nas máquinas que contam tempo sozinhas.
+Progresso.SEM_NINGUEM = { oven = Numeros.segundosForno / Numeros.fornoLote, grinder = Numeros.moedorSegundos, fryer = Numeros.segundosFritar / Numeros.fritaLote } :: { [string]: number }
+
+-- A máquina ganha peças novas (Level2 a Level4 no molde) conforme o nível de quem trabalha nela.
+function Progresso.aparencia(nivel: number?): number
+	return if not nivel or nivel < 4 then 1 elseif nivel < 7 then 2 elseif nivel < 10 then 3 else 4
+end
 
 function Progresso.contratados(equipe: Niveis): number
 	local n = 0
-	for _, a in Progresso.AREAS do
+	for _, a in Progresso.TODAS do
 		n += if equipe[a.area] then 1 else 0
 	end
 	return n
 end
 
--- Contratar mais um (qualquer área): preço e fama. Paga uma vez só.
-function Progresso.contratar(equipe: Niveis): { preco: number, fama: number }?
-	local n = Progresso.contratados(equipe) + 1
+-- Contratar mais um: preço e fama. Paga uma vez só. O primeiro de cada ferramenta tem sempre o mesmo preço; o segundo
+-- da mesma ferramenta custa mais [Dono]. Sem `area`, é o primeiro de uma ferramenta qualquer.
+function Progresso.contratar(equipe: Niveis, area: string?): { preco: number, fama: number }?
+	if area and Progresso.alguem(equipe, Progresso.base(area)) then
+		return { preco = Numeros.segundoPreco, fama = Numeros.segundaFama }
+	end
+	local n = 1
+	for _, a in Progresso.AREAS do
+		n += if Progresso.alguem(equipe, a.area) then 1 else 0
+	end
 	return if Numeros.contratarPreco[n] then { preco = Numeros.contratarPreco[n], fama = Numeros.contratarFama[n] } else nil
 end
 
@@ -120,6 +197,17 @@ function Progresso.carga(nivel: number): number
 end
 function Progresso.rapidez(nivel: number): number
 	return 1 + Numeros.funcVelocidade / 100 * (nivel - 1)
+end
+
+-- Segundos do caixa para entregar um pedido de `n` hambúrgueres.
+Progresso.PEDIDO = 2.5 -- pessoas por grupo, em média
+function Progresso.atender(nivel: number, n: number): number
+	return (Numeros.caixaPedido + Numeros.caixaLanche * n) / Progresso.rapidez(nivel)
+end
+
+-- O tempo que o cartão mostra de quem fica numa máquina: cada unidade ou, no caixa, cada pedido.
+function Progresso.porUnidade(area: string, nivel: number): number
+	return if Progresso.POSTOS[area] then Progresso.posto(area, nivel) else Progresso.atender(nivel, Progresso.PEDIDO)
 end
 
 -- O funcionário do Gado compra bezerros sozinho a partir desta fama, e nunca deixa menos que isto no caixa.

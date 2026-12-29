@@ -10,6 +10,7 @@ if (desconhecidas.length) throw new Error("Numeros que o simulador nao conhece: 
 const r = S.simular(p);
 if (r.erro) throw new Error(r.erro);
 p.extras = S.lerExtras(p.extras);
+p.decoracao = S.lerExtras(p.decoracao);
 p.projeto = S.lerProjeto(p.projeto);
 const lua = (v, t = "\t") => Array.isArray(v)
   ? (typeof v[0] === "object" ? "{\n" + v.map((x) => t + "\t" + lua(x, t + "\t") + ",\n").join("") + t + "}" : "{ " + v.join(", ") + " }")

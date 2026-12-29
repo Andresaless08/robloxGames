@@ -54,7 +54,7 @@ local function batendo(p, x, z): string?
 	end
 	for uid, o in p.objetos do
 		local x1, x2, z1, z2 = Planta.areaObjeto(o)
-		local f = if o.id == "table" then -2.6 else 0.3 -- nas bordas da mesa estão as cadeiras
+		local f = if o.id == "table" then -4.6 else 0.3 -- em volta do tampo estão as cadeiras
 		if x > x1 - f and x < x2 + f and z > z1 - f and z < z2 + f then
 			return `{o.id} {uid}`
 		end
@@ -111,7 +111,7 @@ local function rodar(nome, p, minutos, fama, semente, mexer)
 		pior = math.max(pior, os.clock() - t)
 		local gente = 0
 		for uid, cena in cenas do
-			if not cena.sujo then
+			do
 				gente += 1
 				local x, z, _, _, andando = Caminho.em(cena.p, (agora - cena.t) * cena.vel)
 				if x ~= x or z ~= z then
@@ -131,13 +131,25 @@ local function rodar(nome, p, minutos, fama, semente, mexer)
 				confere(nome, not mesas[g.mesa], "dois grupos na mesa " .. g.mesa)
 				mesas[g.mesa] = true
 			end
-			if g.estado == "pedindo" then
+			if g.estado == "pedindo" and g.espera then
 				for _, q in g.pessoas do
 					confere(`{nome}: todos mostram o humor`, q.cena.espera or q.cena.humor, q.uid)
 				end
 				confere(nome, agora - g.espera[1] < 420, "grupo esquecido na mesa")
 			end
+			for i, q in g.pessoas do -- só um do grupo vai ao caixa
+				confere(`{nome}: amigos não entram na fila`, i == 1 or q.cena.balao == nil, q.uid)
+			end
 		end
+		-- quem está parado na fila não fica em cima de outro
+		for i = 2, #s.fila do
+			local a, c = s.fila[i - 1].pessoas[1], s.fila[i].pessoas[1]
+			if not a.chega and not c.chega and s.linha and i < 8 then
+				local p1, p2 = a.cena.p[#a.cena.p], c.cena.p[#c.cena.p]
+				confere(`{nome}: fila espaçada`, (p1[1] - p2[1]) ^ 2 + (p1[2] - p2[2]) ^ 2 > 1, `{i}: {p1[1]}, {p1[2]}`)
+			end
+		end
+		confere(`{nome}: um por vez no caixa`, not s.fila[1] or not s.fila[2] or not s.fila[2].noCaixa, "dois no caixa")
 	end
 	-- ninguém vai embora por demora, e a fama combina com o humor
 	if not mexer then
@@ -149,15 +161,7 @@ local function rodar(nome, p, minutos, fama, semente, mexer)
 	else
 		confere(`{nome}: demora dá menos fama`, xpTotal < cheio, `{xpTotal} de {cheio}`)
 	end
-	local comendo = 0
-	for _, g in s.grupos do
-		if g.estado ~= "saindo" then
-			for _, q in g.pessoas do
-				comendo += if q.come then 1 else 0
-			end
-		end
-	end
-	confere(`{nome}: nenhum hambúrguer se perde`, naMao == s.servidos + comendo + (s.garcom.mao or 0), `{naMao} saíram, {s.servidos} pagos, {comendo} na mesa, {s.garcom.mao} na bandeja`)
+	confere(`{nome}: nenhum hambúrguer se perde`, naMao == s.servidos + s:nasBandejas(), `{naMao} saíram, {s.servidos} pagos, {s:nasBandejas()} na bandeja`)
 	confere(`{nome}: dinheiro bate`, ganho == s.servidos * s:valor(), `{ganho} por {s.servidos} hambúrgueres`)
 	local cenasDeGente = 0
 	for uid in cenas do
@@ -199,7 +203,7 @@ local plantas = {
 	end,
 	function() -- 2. com mais mesas do lado de fora
 		local p = Planta.inicial()
-		mesas(p, { { -40, -10 }, { -30, 0, 90 } })
+		mesas(p, { { -42, -10 }, { -30, 2, 90 } })
 		return p
 	end,
 	function() -- 3. duas salas; as mesas ficam na segunda, e a cozinha no fundo
@@ -209,14 +213,16 @@ local plantas = {
 		for j = 3, 9 do
 			p.paredes[`v:15:{j}`] = if j == 6 then "door_cream" else "wall_cream"
 		end
-		mesas(p, { { 6, -42 }, { 16, -42 }, { 6, -30, 90 }, { 24, -30 } })
-		Planta.por(p, "assembly", -20, -24, 180)
+		mesas(p, { { 10, -42 }, { 22, -42 }, { 10, -26, 90 }, { 22, -26 } })
+		Planta.por(p, "assembly", -20, -22, 180)
+		Planta.por(p, "checkout", -18, -34, 0)
 		return p
 	end,
 	function() -- 4. sem parede nenhuma, tudo solto
 		local p = Planta.nova()
-		Planta.por(p, "assembly", 0, 40, 0)
-		mesas(p, { { -50, -50 }, { 50, -50 }, { -50, 50 }, { 50, 50 }, { 0, 0 } })
+		Planta.por(p, "assembly", 0, 42, 0)
+		Planta.por(p, "checkout", -10, -30, 0)
+		mesas(p, { { -50, -50 }, { 50, -50 }, { -50, 50 }, { 50, 50 }, { 2, 2 } })
 		return p
 	end,
 	function() -- 5. labirinto: corredores em zigue-zague até as mesas
@@ -232,17 +238,19 @@ local plantas = {
 				p.paredes[`h:{i}:12`] = "wall_brick"
 			end
 		end
-		Planta.por(p, "assembly", 20, 4, 0)
-		mesas(p, { { 0, 6 }, { -20, 6 }, { 0, 20 } })
+		Planta.por(p, "assembly", 20, 6, 0)
+		Planta.por(p, "checkout", -42, -2, 0)
+		mesas(p, { { 2, 6 }, { -18, 6 }, { 2, 22 } })
 		return p
 	end,
 	function() -- 6. salão cheio: 10 mesas apertadas
 		local p = Planta.nova()
 		sala(p, 5, 24, 2, 14, 14)
 		for a = 0, 4 do
-			mesas(p, { { -30 + a * 15, -42 }, { -30 + a * 15, -28 } })
+			mesas(p, { { -34 + a * 16, -42 }, { -34 + a * 16, -26 } })
 		end
-		Planta.por(p, "assembly", 0, -6, 0)
+		Planta.por(p, "assembly", 0, -10, 0)
+		Planta.por(p, "checkout", -10, -10, 0)
 		return p
 	end,
 }
@@ -263,18 +271,18 @@ end
 if not parte or parte == 7 then
 do
 	local p = Planta.inicial()
-	mesas(p, { { -40, -10 }, { -30, 0, 90 } })
+	mesas(p, { { -42, -10 }, { -30, 2, 90 } })
 	local s = rodar("mexendo sem parar", p, 12, 1.5, 5, function(k, planta, salao, agora)
 		if k % 170 == 0 then
-			local volta = k // 170 % 6
+			local volta = k // 170 % 9
 			if volta == 0 then
-				planta.paredes["h:14:2"], planta.paredes["h:15:2"] = "wall_brick", "wall_brick"
+				Planta.porParede(planta, "h:14:2", "wall2_brick")
 			elseif volta == 1 then
-				planta.paredes["h:14:2"], planta.paredes["h:15:2"] = "door_brick", "door_brick"
+				Planta.porParede(planta, "h:14:2", "door2_brick")
 			elseif volta == 2 then
 				for _, o in planta.objetos do
 					if o.id == "table" and o.x < -25 then
-						o.z = if o.z > 5 then -10 else 12
+						o.z = if o.z > 5 then -10 else 14
 						break
 					end
 				end
@@ -288,9 +296,29 @@ do
 						planta.guardada = o
 					end
 				end
+			elseif volta == 6 or volta == 8 then -- o caixa anda de um lado para o outro
+				for _, o in planta.objetos do
+					if o.id == "checkout" then
+						o.x, o.z, o.giro = if volta == 6 then -26 else 6, if volta == 6 then -18 else -42, if volta == 6 then 180 else 90
+					end
+				end
+			elseif volta == 7 then -- some com gente na fila, e volta depois
+				planta.caixas = (planta.caixas or 0) + 1
+				local tem = nil
+				for uid, o in planta.objetos do
+					tem = if o.id == "checkout" then uid else tem
+				end
+				if planta.caixas % 2 == 1 then
+					planta.objetos[tem].id = "counter"
+					planta.eraCaixa = tem
+				end
 			elseif planta.guardada then
 				local o = planta.guardada
 				Planta.por(planta, "assembly", o.x, o.z, o.giro)
+			end
+			if volta ~= 7 and planta.eraCaixa then
+				planta.objetos[planta.eraCaixa].id = "checkout"
+				planta.eraCaixa = nil
 			end
 			mudar(planta, salao, agora)
 		end
@@ -303,6 +331,9 @@ do
 	confere("sem montagem avisa", s:dica() == "salon.no_station", tostring(s:dica()))
 	confere("sem nada: ninguém vem", s.servidos + s.semLugar == 0, "veio gente")
 	Planta.por(p, "assembly", 0, 0, 0)
+	s:mudou({}, 5000)
+	confere("sem caixa avisa", s:dica() == "salon.no_checkout", tostring(s:dica()))
+	Planta.por(p, "checkout", 2, -18, 0)
 	s:mudou({}, 5000)
 	confere("sem mesa avisa", s:dica() == "salon.no_table", tostring(s:dica()))
 end
@@ -339,9 +370,8 @@ do -- frente toda fechada: some quem estava dentro, sem atravessar
 	local p = Planta.inicial()
 	rodar("fecham a loja com gente dentro", p, 6, 1.5, 21, function(k, planta, salao, agora)
 		if k == 900 then
-			for i = 14, 15 do
-				planta.paredes[`h:{i}:2`], planta.paredes[`h:{i}:8`] = "wall_brick", "wall_brick"
-			end
+			Planta.porParede(planta, "h:14:2", "wall2_brick")
+			Planta.porParede(planta, "h:14:8", "wall2_brick")
 			mudar(planta, salao, agora)
 		end
 	end)

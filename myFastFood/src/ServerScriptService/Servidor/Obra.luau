@@ -6,12 +6,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Catalogo = require(Compartilhado:WaitForChild("Catalogo"))
+local Cores = require(Compartilhado:WaitForChild("Cores"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
 local Moldes = ReplicatedStorage:WaitForChild("Moldes")
 
 local cf, v3, rgb = CFrame.new, Vector3.new, Color3.fromRGB
-local ALTURA = 11 -- das paredes
+local ALTURA = Planta.ALTURA
 local MADEIRA, TELHA, PEDRA, TIJOLO = rgb(104, 70, 46), rgb(78, 70, 66), rgb(176, 170, 158), rgb(102, 52, 44)
 
 local todas = workspace:FindFirstChild("Restaurants") or Instance.new("Folder")
@@ -48,8 +49,11 @@ function Obra.nova(numero: number)
 	}, Obra)
 end
 
-function Obra:_copiar(nome: string, pai: Instance, lugar: CFrame): Model
+function Obra:_copiar(nome: string, pai: Instance, lugar: CFrame, cores: any?): Model
 	local m = Moldes[nome]:Clone()
+	if cores then
+		Cores.pintar(m, cores)
+	end
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- chega inteiro ao aparelho, que muda as peças dele
 	m:PivotTo(self.lote * lugar)
 	m.Parent = pai
@@ -64,16 +68,16 @@ function Obra:apagar(tipo: string, chave: string)
 	end
 end
 
-function Obra:_por(tipo: string, chave: string, id: string, lugar: CFrame)
+function Obra:_por(tipo: string, chave: string, id: string, lugar: CFrame, cores: any?)
 	self:apagar(tipo, chave)
-	local m = self:_copiar(id, self.pecas, lugar)
+	local m = self:_copiar(id, self.pecas, lugar, cores)
 	m:SetAttribute("Tipo", tipo)
 	m:SetAttribute("Chave", chave)
 	self.modelos[tipo .. chave] = m
 end
 
 function Obra:parede(chave: string, id: string)
-	local x, z, giro = Planta.ondeParede(chave)
+	local x, z, giro = Planta.ondeParede(chave, id)
 	self:_por("parede", chave, id, cf(x, 0, z) * CFrame.Angles(0, math.rad(giro), 0))
 end
 
@@ -82,16 +86,35 @@ function Obra:piso(chave: string, id: string)
 	self:_por("piso", chave, id, cf(x, 0, z))
 end
 
+-- o que fica no alto só mostra o poste ("Support") quando não tem telhado para segurar
+local function sustentar(m: Model, solto: boolean)
+	for _, d in m:GetChildren() do
+		if d.Name == "Support" then
+			(d :: BasePart).Transparency = if solto then 0 else 1
+		end
+	end
+end
+
 function Obra:objeto(uid: string, o: Planta.Objeto)
-	self:_por("objeto", uid, o.id, cf(o.x, 0.25, o.z) * CFrame.Angles(0, math.rad(o.giro), 0))
+	local x, y, z, giro, solto = Planta.lugar(self.planta, o)
+	self:_por("objeto", uid, o.id, cf(x, y, z) * CFrame.Angles(0, math.rad(giro), 0), o)
+	sustentar(self.modelos["objeto" .. uid], solto)
+end
+
+-- Muda a cor de um objeto que já está no lugar.
+function Obra:pintar(uid: string, o: Planta.Objeto)
+	Cores.pintar(self.modelos["objeto" .. uid], o)
 end
 
 function Obra:tudo(p: Planta.Dados)
+	self.planta = p
 	for chave, id in p.pisos do
 		self:piso(chave, id)
 	end
 	for chave, id in p.paredes do
-		self:parede(chave, id)
+		if Catalogo.porId[id].tipo == "parede" then
+			self:parede(chave, id)
+		end
 	end
 	for uid, o in p.objetos do
 		self:objeto(uid, o)
@@ -182,7 +205,7 @@ function Obra:acabamento(p: Planta.Dados)
 					self:_copiar("FlowerBox", fixo, lugar * cf(0, 0, -0.5))
 				end
 				if paraFora == 0 then
-					self:_copiar("Awning", fixo, lugar * cf(0, 9.4, -0.4))
+					self:_copiar("Awning", fixo, lugar * cf(0, 12.3, -0.4))
 					if vao == "porta" then
 						table.insert(portas, { x = x, z = z })
 					end
@@ -207,13 +230,37 @@ function Obra:acabamento(p: Planta.Dados)
 		end
 	end
 
-	-- laje e lâmpadas
+	-- o que depende do telhado acompanha as paredes
+	local ventiladores = {}
+	for uid, o in p.objetos do
+		local item = Catalogo.porId[o.id]
+		if item.fixo == "telhado" or item.camada == "teto" then
+			local x, y, z, giro, solto = Planta.lugar(p, o, dentro)
+			local m = self.modelos["objeto" .. uid]
+			m:PivotTo(self.lote * cf(x, y, z) * CFrame.Angles(0, math.rad(giro), 0))
+			sustentar(m, solto)
+			if item.camada == "teto" then
+				table.insert(ventiladores, { Planta.areaObjeto(o) })
+			end
+		end
+	end
+	local function temVentilador(x: number, z: number): boolean
+		for _, q in ventiladores do
+			if x > q[1] and x < q[2] and z > q[3] and z < q[4] then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- laje e lâmpadas (o ventilador já tem a dele)
 	for _, r in retangulos(dentro) do
 		local largura, fundo = (r[2] - r[1] + 1) * PASSO, (r[4] - r[3] + 1) * PASSO
 		peca(telhado, "Slab", v3(largura, 0.6, fundo), noChao(r[1], r[3]) * cf(largura / 2, ALTURA + 0.3, fundo / 2), TELHA, Enum.Material.Slate)
+		peca(telhado, "Ceiling", v3(largura, 0.08, fundo), noChao(r[1], r[3]) * cf(largura / 2, ALTURA - 0.03, fundo / 2), rgb(244, 236, 220), Enum.Material.SmoothPlastic) -- forro claro
 		for a = largura / 2 % 12, largura, 12 do
 			for b = fundo / 2 % 12, fundo, 12 do
-				if a > 1 and b > 1 and a < largura - 1 and b < fundo - 1 then
+				if a > 1 and b > 1 and a < largura - 1 and b < fundo - 1 and not temVentilador(r[1] * PASSO - METADE + a, r[3] * PASSO - METADE + b) then
 					self:_copiar("Lamp", fixo, self.lote:Inverse() * noChao(r[1], r[3]) * cf(a, 0, b))
 				end
 			end

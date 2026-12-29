@@ -156,7 +156,7 @@ for i = 0, Mapa.LOTES - 1 do
 	end
 	for _, s in { -1, 1 } do
 		Campo.banco(canto, emVolta(a + s * (if entrada then 13.5 else 11.5), 44.5) * cf(0, 0.45, 0))
-		Campo.lampiao(praca, emVolta(a + s * 6.8 * 2.75, 46.5) * cf(0, 0.4, 0), i % 2 == 0)
+		Campo.lampiao(praca, emVolta(a + s * 17, 46.5) * cf(0, 0.4, 0), i % 2 == 0)
 	end
 	kit("lixeira_1", canto, emVolta(a + 6.6, 46) * cf(0, 0.45, 0), 0.85)
 end
@@ -247,14 +247,15 @@ local function estacionamento(n)
 	local function risco(x1, x2, za, zb, cor)
 		P.bloco(pasta, v3(math.max(0.35, x2 - x1), 0.05, math.max(0.35, zb - za)), g * cf((x1 + x2) / 2, 0.34, (za + zb) / 2), cor or TINTA, M.SmoothPlastic, "Line")
 	end
-	P.bloco(pasta, v3(larg, 0.4, frente - fundo), g * cf(0, 0.12, (fundo + frente) / 2), rgb(72, 72, 78), M.Asphalt, "Asphalt", true)
-	P.bloco(pasta, v3(larg, 0.6, CALCADA), g * cf(0, 0.25, -METADE - CALCADA / 2), C.calcada, M.Pavement, "Sidewalk", true)
-	for _, s in { -1, 1 } do
-		P.bloco(pasta, v3(0.7, 0.7, PATIO.Z), g * cf(s * (larg / 2 + 0.35), 0.25, -METADE - PATIO.Z / 2), C.guia, M.Concrete, "Curb", true)
-		local c = (larg - RUA) / 2
+	local mais = Mapa.PATIO_DELIVERY
+	P.bloco(pasta, v3(larg + mais, 0.4, frente - fundo), g * cf(mais / 2, 0.12, (fundo + frente) / 2), rgb(72, 72, 78), M.Asphalt, "Asphalt", true)
+	P.bloco(pasta, v3(larg + mais, 0.6, CALCADA), g * cf(mais / 2, 0.25, -METADE - CALCADA / 2), C.calcada, M.Pavement, "Sidewalk", true)
+	for s, ate in { [-1] = larg / 2, [1] = larg / 2 + mais } do
+		P.bloco(pasta, v3(0.7, 0.7, PATIO.Z), g * cf(s * (ate + 0.35), 0.25, -METADE - PATIO.Z / 2), C.guia, M.Concrete, "Curb", true)
+		local c = ate - RUA / 2
 		P.bloco(pasta, v3(c, 0.7, 0.7), g * cf(s * (RUA / 2 + c / 2), 0.25, fundo - 0.1), C.guia, M.Concrete, "Curb", true)
 		for _, z in { fundo + 3, frente - 2 } do
-			Campo.lampiao(pasta, g * cf(s * (larg / 2 + 3), 0, z), z > fundo + 4)
+			Campo.lampiao(pasta, g * cf(s * (ate + 3), 0, z), z > fundo + 4)
 		end
 	end
 	-- vagas de carro, com batente e risco dos dois lados
@@ -265,13 +266,10 @@ local function estacionamento(n)
 		end
 		P.bloco(pasta, v3(5.5, 0.5, 0.7), g * cf(v.X, 0.55, frente - 1.6), C.creme, M.Concrete, "WheelStop", true)
 	end
-	-- vaga do delivery, em amarelo
-	local d, AMARELO = Mapa.VAGA_DELIVERY, rgb(232, 200, 110)
-	local a, b, za, zb = d.X - 7, d.X + 7, d.Z - 13, d.Z + 12.6
-	risco(a, a, za, zb, AMARELO)
-	risco(b, b, za, zb, AMARELO)
-	risco(a, b, za, za, AMARELO)
-	risco(a, b, zb, zb, AMARELO)
+	-- vagas do delivery, em amarelo: bicicleta, van e dois caminhões (lugares em RegrasEntregas.VEICULOS)
+	for _, x in { 27.45, 30.35, 36.4, 43.6, 50.8 } do
+		risco(x, x, -85, frente - 0.6, rgb(232, 200, 110))
+	end
 	-- faixa de pedestre até a entrada
 	for z = frente - 22, frente - 2, 3 do
 		risco(-3.4, 3.4, z, z + 1.4)
@@ -399,7 +397,6 @@ for n = 1, Mapa.LOTES do
 	local pasta, g = lote(n)
 	vazio(pasta, g)
 end
-Predios.caminhao(praca, central * cf(-24, 0.3, 1), C.verde)
 
 ------------------------------------------------------------------ terreno: gramado, caminhos de terra e montanhas
 
@@ -454,7 +451,7 @@ local function chao(x, z)
 	if lz < -LADO / 2 + 2 and math.abs(lx) < RUA / 2 + 5 then
 		return 0, "Ground"
 	end
-	if math.abs(lx) < PATIO.X / 2 + 2 and lz > -METADE - PATIO.Z - 2 and lz < -METADE + 1 then
+	if lx > -PATIO.X / 2 - 2 and lx < PATIO.X / 2 + Mapa.PATIO_DELIVERY + 2 and lz > -METADE - PATIO.Z - 2 and lz < -METADE + 1 then
 		return 0, "Ground"
 	end
 	-- passagem do lote para o frigorífico: sem capim alto, para ver o boi e as caixas de carne
@@ -553,6 +550,32 @@ for _, m in mundo:GetDescendants() do
 end
 print(`árvore mais perto de um lote: {math.floor(folgaMenor * 10) / 10} studs`)
 
+------------------------------------------------------------------ novidades: cada uma põe as suas peças e os seus moldes
+
+local RS = jogo:GetService("ReplicatedStorage")
+local moldes, itens = P.pasta(RS, "Moldes"), P.pasta(RS, "Itens")
+Moldes.montar(moldes, Catalogo, Numeros, texto)
+Itens(itens)
+do
+	local ctx = {
+		jogo = jogo, mundo = mundo, praca = praca, moldes = moldes, itens = itens, -- pastas onde pôr
+		Mapa = Mapa, Numeros = Numeros, Catalogo = Catalogo, texto = texto, modulo = modulo, -- regras do jogo
+		kit = kit, vila = vila, VEICULOS = VEICULOS, emVolta = emVolta, sorte = sorte, -- peças prontas do Vila Feliz
+		guardar = Moldes.guardar, -- faz um molde do Catalogo: guardar(id, desenhar(modelo), largura, fundo)
+		loja = loja, central = central, -- CFrame da frente da loja de veículos e da Central de Entregas
+		conferir = {}, -- funções chamadas no fim, com o mapa pronto
+	}
+	for _, novo in { require("./mapa/novo/entregas"), require("./mapa/novo/veiculos"), require("./mapa/novo/ranking"), require("./mapa/novo/objetos"), require("./mapa/novo/eventos"), require("./mapa/novo/robos") } do
+		(novo :: any)(ctx)
+	end
+	for _, item in Catalogo.ITENS do
+		assert(moldes:FindFirstChild(item.id), "falta o desenho de " .. item.id)
+	end
+	for _, confere in ctx.conferir :: { any } do
+		confere()
+	end
+end
+
 ------------------------------------------------------------------ entrada, luz e código
 
 local nasce = Instance.new("SpawnLocation")
@@ -598,25 +621,17 @@ local function codigo(pai, caminho, nome, classe, onde)
 	end
 	s.Parent = pai
 end
-local RS = jogo:GetService("ReplicatedStorage")
-Moldes.montar(P.pasta(RS, "Moldes"), Catalogo, Numeros, texto)
-Itens(P.pasta(RS, "Itens"))
 local comp, cliente = P.pasta(RS, "Compartilhado"), P.pasta(RS, "Cliente")
-for _, nome in { "Mapa", "Numeros", "Textos", "Catalogo", "Planta", "Caminho", "Tarefas", "Relogio", "Progresso" } do
-	codigo(comp, `ReplicatedStorage/Compartilhado/{nome}.luau`, nome, "ModuleScript")
-end
-for _, nome in { "Ui", "Ceu", "Construir", "Canal", "Sons", "Ferramentas", "Gestos", "Trabalho", "Carga", "Painel" } do
-	codigo(cliente, `ReplicatedStorage/Cliente/{nome}.luau`, nome, "ModuleScript")
-end
-for _, nome in { "Cenario", "Jogo", "Gente", "Producao" } do
-	codigo(cliente, `ReplicatedStorage/Cliente/{nome}.client.luau`, nome, "Script", "Client")
-end
 local servidor = P.pasta(jogo:GetService("ServerScriptService"), "Servidor")
-for _, nome in { "Obra", "Salao", "Cozinha", "Equipe", "Figurantes", "Salvo", "Perfil" } do
-	codigo(servidor, `ServerScriptService/Servidor/{nome}.luau`, nome, "ModuleScript")
-end
-for _, nome in { "Barreiras", "Lotes" } do
-	codigo(servidor, `ServerScriptService/Servidor/{nome}.server.luau`, nome, "Script", "Server")
+-- todo arquivo destas pastas entra: Nome.luau, Nome.client.luau e Nome.server.luau
+for pai, pasta in { [comp] = "ReplicatedStorage/Compartilhado", [cliente] = "ReplicatedStorage/Cliente", [servidor] = "ServerScriptService/Servidor" } do
+	local arquivos = fs.readDir(`{RAIZ}/src/{pasta}`)
+	table.sort(arquivos)
+	for _, arquivo in arquivos do
+		local nome, tipo = arquivo:match("^(%w+)%.?(%a*)%.luau$")
+		assert(nome, "nome estranho: " .. arquivo)
+		codigo(pai, `{pasta}/{arquivo}`, nome, if tipo == "" then "ModuleScript" else "Script", if tipo == "client" then "Client" else "Server")
+	end
 end
 
 ------------------------------------------------------------------ câmeras das fotos e gravação

@@ -1,14 +1,17 @@
 -- A planta de um restaurante: onde está cada parede, piso e objeto, e o que pode ser colocado.
 -- Só contas, em medidas do próprio lote (ver Mapa.luau). Servidor e aparelho usam as mesmas regras.
---   parede: em cima de uma linha da grade de 4. Chave "h:i:j" (comprida em x) ou "v:i:j" (comprida em z).
---   piso: um quadrado de 4 x 4. Chave "i:j".
---   objeto: posição de 1 em 1, giro de 90 em 90.
+-- Um quadrado da grade (PASSO) é o espaço de um personagem: 4 x 4 studs, como no Vila Feliz.
+--   parede: em cima de uma linha. Chave "h:i:j" (comprida em x) ou "v:i:j" (comprida em z).
+--     A de 2 quadrados ocupa duas chaves: a primeira guarda o id, e a seguinte, o id com "_" no fim (Catalogo).
+--   piso: 1 quadrado. Chave "i:j".
+--   objeto: as beiradas caem nas linhas da grade; giro de 90 em 90. A mesa ocupa 5 quadrados, em cruz.
 local Catalogo = require(script.Parent:WaitForChild("Catalogo"))
 local Mapa = require(script.Parent:WaitForChild("Mapa"))
 
 local Planta = {}
 
-export type Objeto = { id: string, x: number, z: number, giro: number }
+-- cor e detalhe: números de Cores.PALETA; nil é a cor original
+export type Objeto = { id: string, x: number, z: number, giro: number, cor: number?, detalhe: number? }
 export type Dados = {
 	paredes: { [string]: string },
 	pisos: { [string]: string },
@@ -16,7 +19,7 @@ export type Dados = {
 	proximo: number,
 }
 
-local PASSO = 4
+local PASSO = 4 -- o quadrado da grade
 local METADE = Mapa.LOTE / 2
 local N = Mapa.LOTE / PASSO -- quadrados de cada lado
 local ESPESSURA = 0.8
@@ -88,13 +91,85 @@ function Planta.lerQuadrado(chave: any): (number?, number)
 	return i, j
 end
 
--- Centro de uma parede: x, z e giro.
-function Planta.ondeParede(chave: string): (number, number, number)
+-- Centro de uma parede: x, z e giro. `id` só importa para a de 2 quadrados.
+function Planta.ondeParede(chave: string, id: string?): (number, number, number)
 	local eixo, i, j = Planta.lerLinha(chave)
+	local meio = if id and Catalogo.porId[id].quadrados == 2 then 1 else 0.5
 	if eixo == "h" then
-		return -METADE + (i + 0.5) * PASSO, -METADE + j * PASSO, 0
+		return -METADE + (i + meio) * PASSO, -METADE + j * PASSO, 0
 	end
-	return -METADE + i * PASSO, -METADE + (j + 0.5) * PASSO, 90
+	return -METADE + i * PASSO, -METADE + (j + meio) * PASSO, 90
+end
+
+-- A linha `n` quadrados à frente, ou nil se passar do lote.
+local function vizinha(chave: string, n: number): string?
+	local eixo, i, j = Planta.lerLinha(chave)
+	local outra = if eixo == "h" then `h:{i + n}:{j}` else `v:{i}:{j + n}`
+	return if Planta.lerLinha(outra) then outra else nil
+end
+
+-- As linhas que a parede `id` ocupa a partir de `chave`; nil se não cabe no lote.
+function Planta.linhasDe(chave: string, id: string): { string }?
+	if Catalogo.porId[id].quadrados ~= 2 then
+		return { chave }
+	end
+	local outra = vizinha(chave, 1)
+	return if outra then { chave, outra } else nil
+end
+
+-- A linha onde a parede `id` cai ao apontar para o ponto. `inicio` = a primeira linha, ao arrastar em reta.
+function Planta.linhaPara(id: string, x: number, z: number, inicio: string?): string
+	local chave = Planta.linhaPerto(x, z)
+	if inicio then
+		local eixo, i, j = Planta.lerLinha(inicio)
+		local qi, qj = Planta.lerQuadrado(Planta.quadradoEm(x, z))
+		chave = if eixo == "h" then `h:{qi}:{j}` else `v:{i}:{qj}`
+	end
+	if Catalogo.porId[id].quadrados ~= 2 then
+		return chave
+	end
+	local eixo, i, j = Planta.lerLinha(chave)
+	local deitada = eixo == "h"
+	local k = if deitada then i else j
+	if inicio then -- de 2 em 2 a partir da primeira, para uma não cair em cima da outra
+		local _, i0, j0 = Planta.lerLinha(inicio)
+		local k0 = if deitada then i0 else j0
+		k = k0 + (k - k0) // 2 * 2
+		k = if k > N - 2 then k - 2 else k
+	else -- com o ponto no meio dela
+		local v = ((if deitada then x else z) + METADE) / PASSO
+		k = math.clamp(math.round(v) - 1, 0, N - 2)
+	end
+	return if deitada then `h:{k}:{j}` else `v:{i}:{k}`
+end
+
+-- Tira a parede que passa por esta linha, inteira. Devolve a primeira linha dela e o id.
+function Planta.tirarParede(p: Dados, chave: string): (string?, string?)
+	local item = Catalogo.porId[p.paredes[chave]]
+	if not item then
+		return nil
+	end
+	local primeira = if item.tipo == "metade" then vizinha(chave, -1) else chave
+	local id = p.paredes[primeira :: string]
+	for _, linha in Planta.linhasDe(primeira :: string, id) or {} do
+		p.paredes[linha] = nil
+	end
+	return primeira, id
+end
+
+-- Põe a parede e devolve as que saíram do lugar: { { linha, id } }.
+function Planta.porParede(p: Dados, chave: string, id: string): { { string } }
+	local saiu = {}
+	for n, linha in Planta.linhasDe(chave, id) or {} do
+		local velha, qual = Planta.tirarParede(p, linha)
+		if velha and qual then
+			table.insert(saiu, { velha, qual })
+		end
+	end
+	for n, linha in Planta.linhasDe(chave, id) or {} do
+		p.paredes[linha] = if n == 1 then id else id .. "_"
+	end
+	return saiu
 end
 
 function Planta.ondePiso(chave: string): (number, number)
@@ -102,9 +177,21 @@ function Planta.ondePiso(chave: string): (number, number)
 	return -METADE + (i :: number + 0.5) * PASSO, -METADE + (j + 0.5) * PASSO
 end
 
--- Posição do objeto já encaixada na grade de 1.
-function Planta.encaixar(x: number, z: number, giro: number): (number, number, number)
-	return math.floor(x + 0.5), math.floor(z + 0.5), math.floor(giro / 90 + 0.5) % 4 * 90
+-- Posição do objeto com as beiradas em cima das linhas da grade. Id que não existe fica sem encaixe.
+function Planta.encaixar(id: any, x: number, z: number, giro: number): (number, number, number)
+	local g = math.floor(giro / 90 + 0.5) % 4 * 90
+	local item = type(id) == "string" and Catalogo.porId[id]
+	if item and item.fixo then
+		return 0, 0, 0 -- o lugar de verdade é Planta.lugar
+	end
+	local l, f = item and item.largura or 0, item and item.fundo or 0
+	if g % 180 == 90 then
+		l, f = f, l
+	end
+	local function linha(v: number, meio: number): number
+		return math.floor((v - meio) / PASSO + 0.5) * PASSO + meio
+	end
+	return linha(x, l / 2), linha(z, f / 2), g
 end
 
 ------------------------------------------------------------------ o que pode ficar onde
@@ -119,6 +206,35 @@ function Planta.areaObjeto(o: Objeto): (number, number, number, number)
 	return o.x - l, o.x + l, o.z - f, o.z + f
 end
 
+-- O chão que o objeto ocupa de verdade, em retângulos. A mesa é uma cruz: os 4 cantos ficam livres.
+function Planta.areas(o: Objeto): { { number } }
+	local x1, x2, z1, z2 = Planta.areaObjeto(o)
+	local item = Catalogo.porId[o.id]
+	if item.fixo then
+		return {}
+	elseif item.cruz then
+		return { { x1, x2, z1 + PASSO, z2 - PASSO }, { x1 + PASSO, x2 - PASSO, z1, z2 } }
+	elseif item.pontas and o.giro % 180 == 90 then
+		return { { x1, x2, z1, z1 + PASSO }, { x1, x2, z2 - PASSO, z2 } }
+	elseif item.pontas then
+		return { { x1, x1 + PASSO, z1, z2 }, { x2 - PASSO, x2, z1, z2 } }
+	end
+	return { { x1, x2, z1, z2 } }
+end
+
+-- O ponto do objeto mais perto daqui.
+function Planta.maisPerto(o: Objeto, x: number, z: number): (number, number)
+	local px, pz, menor = o.x, o.z, math.huge
+	for _, q in Planta.areas(o) do
+		local a, b = math.clamp(x, q[1], q[2]), math.clamp(z, q[3], q[4])
+		local d = (a - x) ^ 2 + (b - z) ^ 2
+		if d < menor then
+			px, pz, menor = a, b, d
+		end
+	end
+	return px, pz
+end
+
 local function areaParede(chave: string): (number, number, number, number)
 	local x, z, giro = Planta.ondeParede(chave)
 	local l, f = PASSO / 2, ESPESSURA / 2
@@ -128,8 +244,23 @@ local function areaParede(chave: string): (number, number, number, number)
 	return x - l, x + l, z - f, z + f
 end
 
-local function encosta(a1, a2, b1, b2, c1, c2, d1, d2): boolean
-	return math.min(a2, c2) - math.max(a1, c1) > FOLGA and math.min(b2, d2) - math.max(b1, d1) > FOLGA
+-- Para os objetos a parede é só a linha: o móvel encosta nela e ocupa o quadrado inteiro.
+local LINHA = 0.04
+local function linhaDaParede(chave: string): (number, number, number, number)
+	local x, z, giro = Planta.ondeParede(chave)
+	if giro == 90 then
+		return x - LINHA, x + LINHA, z - PASSO / 2, z + PASSO / 2
+	end
+	return x - PASSO / 2, x + PASSO / 2, z - LINHA, z + LINHA
+end
+
+local function encosta(x1, x2, z1, z2, o: Objeto): boolean
+	for _, q in Planta.areas(o) do
+		if math.min(x2, q[2]) - math.max(x1, q[1]) > FOLGA and math.min(z2, q[4]) - math.max(z1, q[3]) > FOLGA then
+			return true
+		end
+	end
+	return false
 end
 
 -- Devolve nil se pode, ou o código do texto que explica por quê não.
@@ -138,14 +269,19 @@ function Planta.problemaParede(p: Dados, chave: any, id: any): string?
 	if not item or item.tipo ~= "parede" or not Planta.lerLinha(chave) then
 		return "build.bad_place"
 	end
-	if p.paredes[chave] == id then
+	local linhas = Planta.linhasDe(chave, id)
+	if not linhas then
+		return "build.outside"
+	elseif p.paredes[chave] == id then
 		return "build.already"
 	end
-	if not p.paredes[chave] then
-		local x1, x2, z1, z2 = areaParede(chave)
-		for _, o in p.objetos do
-			if encosta(x1, x2, z1, z2, Planta.areaObjeto(o)) then
-				return "build.object_in_way"
+	for _, linha in linhas do
+		if not p.paredes[linha] then
+			local x1, x2, z1, z2 = linhaDaParede(linha)
+			for _, o in p.objetos do
+				if encosta(x1, x2, z1, z2, o) then
+					return "build.object_in_way"
+				end
 			end
 		end
 	end
@@ -166,17 +302,25 @@ function Planta.problemaObjeto(p: Dados, o: Objeto, ignorar: string?): string?
 	if not item or item.tipo ~= "objeto" or not (numeroBom(o.x) and numeroBom(o.z) and numeroBom(o.giro)) then
 		return "build.bad_place"
 	end
+	if item.fixo then
+		return nil
+	end
 	local x1, x2, z1, z2 = Planta.areaObjeto(o)
 	if x1 < -METADE or x2 > METADE or z1 < -METADE or z2 > METADE then
 		return "build.outside"
 	end
 	for uid, outro in p.objetos do
-		if uid ~= ignorar and encosta(x1, x2, z1, z2, Planta.areaObjeto(outro)) then
-			return "build.object_in_way"
+		if uid ~= ignorar and Catalogo.porId[outro.id].camada == item.camada then
+			for _, q in Planta.areas(outro) do
+				if encosta(q[1], q[2], q[3], q[4], o) then
+					return "build.object_in_way"
+				end
+			end
 		end
 	end
 	for chave in p.paredes do
-		if encosta(x1, x2, z1, z2, areaParede(chave)) then
+		local a1, a2, b1, b2 = linhaDaParede(chave)
+		if encosta(a1, a2, b1, b2, o) then
 			return "build.wall_in_way"
 		end
 	end
@@ -186,14 +330,16 @@ end
 -- Objeto que ocupa este ponto.
 function Planta.objetoEm(p: Dados, x: number, z: number): string?
 	for uid, o in p.objetos do
-		local x1, x2, z1, z2 = Planta.areaObjeto(o)
-		if x >= x1 and x <= x2 and z >= z1 and z <= z2 then
-			return uid
+		for _, q in Planta.areas(o) do
+			if x >= q[1] and x <= q[2] and z >= q[3] and z <= q[4] then
+				return uid
+			end
 		end
 	end
 	return nil
 end
 
+-- Quantos há na planta. Contando mesas (ou balcões), os de luxo entram junto.
 function Planta.contar(p: Dados, id: string): number
 	local n = 0
 	for _, lista in { p.paredes, p.pisos } do
@@ -204,7 +350,7 @@ function Planta.contar(p: Dados, id: string): number
 		end
 	end
 	for _, o in p.objetos do
-		if o.id == id then
+		if o.id == id or Catalogo.serve(o.id) == id then
 			n += 1
 		end
 	end
@@ -246,6 +392,55 @@ function Planta.dentro(p: Dados): { [string]: boolean }
 	return dentro
 end
 
+local ALTURA = 14 -- das paredes; a mesma de ferramentas/mapa/moldes.luau (ALT)
+Planta.ALTURA = ALTURA
+
+-- Onde o modelo de um objeto fica: x, altura, z, giro, e se está no alto sem telhado para segurar
+-- (aí aparece a peça "Support" do molde). Os de lugar fixo não usam o x e o z da planta.
+function Planta.lugar(p: Dados, o: Objeto, dentro: { [string]: boolean }?): (number, number, number, number, boolean)
+	local item = Catalogo.porId[o.id]
+	if item.fixo == "vagas" then
+		return 0, 0, -METADE, 0, false
+	elseif item.camada == "teto" then
+		local x1, x2, z1, z2 = Planta.areaObjeto(o)
+		local coberto, cobertos = true, dentro or Planta.dentro(p)
+		for x = x1 + PASSO / 2, x2, PASSO do
+			for z = z1 + PASSO / 2, z2, PASSO do
+				coberto = coberto and cobertos[Planta.quadradoEm(x, z)] == true
+			end
+		end
+		return o.x, 0.25, o.z, o.giro, not coberto
+	elseif item.fixo ~= "telhado" then
+		return o.x, 0.25, o.z, o.giro, false
+	end
+	-- no meio do maior quadrado coberto; entre iguais, o mais perto do centro do restaurante
+	local lado, cantos = {}, {}
+	local melhor, somaI, somaJ, quantos = 0, 0, 0, 0
+	local coberto = dentro or Planta.dentro(p)
+	for j = 0, N - 1 do
+		for i = 0, N - 1 do
+			if coberto[`{i}:{j}`] then
+				local n = 1 + math.min(lado[`{i - 1}:{j}`] or 0, lado[`{i}:{j - 1}`] or 0, lado[`{i - 1}:{j - 1}`] or 0)
+				lado[`{i}:{j}`] = n
+				melhor = math.max(melhor, n)
+				somaI, somaJ, quantos = somaI + i + 0.5, somaJ + j + 0.5, quantos + 1
+				table.insert(cantos, { n, i + 1 - n / 2, j + 1 - n / 2 })
+			end
+		end
+	end
+	if melhor == 0 then
+		return PASSO * 2 - METADE, ALTURA + 0.6, PASSO * 2 - METADE, 0, true
+	end
+	local mi, mj, perto = 0, 0, math.huge
+	for _, q in cantos do
+		local longe = (q[2] - somaI / quantos) ^ 2 + (q[3] - somaJ / quantos) ^ 2
+		if q[1] == melhor and longe < perto then
+			mi, mj, perto = q[2], q[3], longe
+		end
+	end
+	return mi * PASSO - METADE, ALTURA + 0.6, mj * PASSO - METADE, 0, false
+end
+
 -- Tem parede entre o ponto e o objeto? (porta não conta)
 function Planta.paredeNoMeio(p: Dados, x: number, z: number, x1: number, x2: number, z1: number, z2: number): boolean
 	local dx, dz = math.clamp(x, x1, x2) - x, math.clamp(z, z1, z2) - z
@@ -280,12 +475,14 @@ function Planta.grade(p: Dados): { boolean }
 		end
 	end
 	for _, o in p.objetos do
-		tapar(Planta.areaObjeto(o))
+		for _, q in if Catalogo.porId[o.id].camada then {} else Planta.areas(o) do
+			tapar(q[1], q[2], q[3], q[4])
+		end
 	end
 	return preso
 end
 
--- Objetos aonde ninguém consegue chegar a pé desde a entrada do lote.
+-- Objetos aonde ninguém consegue chegar a pé desde a entrada do lote. Os que são só enfeite não contam.
 function Planta.semCaminho(p: Dados, pronta: { boolean }?): { string }
 	local L = Mapa.LOTE
 	local preso = pronta or Planta.grade(p)
@@ -310,8 +507,7 @@ function Planta.semCaminho(p: Dados, pronta: { boolean }?): { string }
 	end
 	local lista = {}
 	for uid, o in p.objetos do
-		local x1, x2, z1, z2 = Planta.areaObjeto(o)
-		local function chega(): boolean
+		local function chega(x1, x2, z1, z2): boolean
 			for a = math.max(0, math.floor(x1 + METADE) - 2), math.min(L - 1, math.ceil(x2 + METADE) + 1) do
 				for b = math.max(0, math.floor(z1 + METADE) - 2), math.min(L - 1, math.ceil(z2 + METADE) + 1) do
 					if visto[b * L + a + 1] and not Planta.paredeNoMeio(p, a + 0.5 - METADE, b + 0.5 - METADE, x1, x2, z1, z2) then
@@ -321,7 +517,12 @@ function Planta.semCaminho(p: Dados, pronta: { boolean }?): { string }
 			end
 			return false
 		end
-		if not chega() then
+		local aba = Catalogo.porId[o.id].aba
+		local da = aba == "extras" or aba == "decor"
+		for _, q in if da then {} else Planta.areas(o) do
+			da = da or chega(q[1], q[2], q[3], q[4])
+		end
+		if not da then
 			table.insert(lista, uid)
 		end
 	end
@@ -346,36 +547,40 @@ function Planta.inicial(): Dados
 		for j = j1, j2 do
 			p.pisos[`{i}:{j}`] = "floor_checker"
 		end
-		local porta = i == 14 or i == 15
-		p.paredes[`h:{i}:{j1}`] = if porta then "door_brick" else "window_brick"
-		p.paredes[`h:{i}:{j2 + 1}`] = if porta then "door_brick" else "wall_brick"
 	end
-	for j = j1, j2 do
-		local id = if j % 3 == 0 then "window_brick" else "wall_brick"
-		p.paredes[`v:{i1}:{j}`], p.paredes[`v:{i2 + 1}:{j}`] = id, id
+	for _, q in { { 11, "2" }, { 13, "" }, { 16, "" }, { 17, "2" } } do
+		Planta.porParede(p, `h:{q[1]}:{j1}`, `window{q[2]}_brick`)
+		Planta.porParede(p, `h:{q[1]}:{j2 + 1}`, `wall{q[2]}_brick`)
 	end
-	-- a porta da frente fica em x 0, z -52; o balcão separa o salão da cozinha
-	Planta.por(p, "table", -10, -45, 0)
-	for _, z in { -45, -41, -37 } do
-		Planta.por(p, "counter", 5, z, 90)
+	-- a porta dupla da frente fica em x 0, z -52, e a do fundo em x 0, z -28
+	Planta.porParede(p, `h:14:{j1}`, "door2_brick")
+	Planta.porParede(p, `h:14:{j2 + 1}`, "door2_brick")
+	for _, i in { i1, i2 + 1 } do
+		for _, q in { { 2, "wall_brick" }, { 3, "window_brick" }, { 4, "wall2_brick" }, { 6, "window_brick" }, { 7, "wall_brick" } } do
+			Planta.porParede(p, `v:{i}:{q[1]}`, q[2])
+		end
 	end
-	for i, id in { "dough", "oven", "rack" } do
-		Planta.por(p, id, if id == "rack" then 14 else 13, -52 + i * 5 + 1, 90)
+	Planta.por(p, "table", -10, -46, 0)
+	for _, z in { -46, -42, -38 } do -- o balcão separa o salão da cozinha
+		Planta.por(p, if z == -42 then "checkout" else "counter", 6, z, 90)
 	end
-	Planta.por(p, "fridge", 13, -31, 90)
+	Planta.por(p, "dough", 14, -50, 90)
+	Planta.por(p, "oven", 14, -46, 90)
+	Planta.por(p, "rack", 14, -42, 90)
+	Planta.por(p, "fridge", 14, -30, 90)
 	Planta.por(p, "assembly", -12, -30, 0)
-	Planta.por(p, "fryer", -13, -35, 270)
-	Planta.por(p, "grinder", 6, -31, 0)
+	Planta.por(p, "fryer", -14, -38, 270)
+	Planta.por(p, "grinder", 6, -30, 0)
 	-- fazenda
 	for i = 0, 2 do
-		Planta.por(p, "field_wheat", -50 + 13 * i, 32, 0)
+		Planta.por(p, "field_wheat", -50 + 16 * i, 34, 0)
 	end
 	for i = 0, 1 do
-		Planta.por(p, "field_corn", -50 + 13 * i, 48, 0)
+		Planta.por(p, "field_corn", -50 + 16 * i, 50, 0)
 	end
-	Planta.por(p, "mill", 48, 12, 0)
-	Planta.por(p, "pen", 25, 45, 0)
-	Planta.por(p, "pen", 47, 45, 0)
+	Planta.por(p, "mill", 50, 14, 0)
+	Planta.por(p, "pen", 22, 46, 0)
+	Planta.por(p, "pen", 46, 46, 0)
 	return p
 end
 

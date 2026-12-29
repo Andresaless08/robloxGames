@@ -272,17 +272,25 @@ function Predios.hamburguer(pai, g, k)
 	local function disco(d, h, y, cor, mat)
 		P.empe(pai, d * k, h * k, g * cf(0, y * k, 0), cor, mat, "Hamburguer")
 	end
-	disco(6.2, 0.5, 0.25, rgb(194, 118, 46))
-	disco(6, 0.9, 0.95, C.pao)
-	disco(6.6, 0.35, 1.55, rgb(108, 176, 62), M.Fabric)
-	disco(5.7, 0.9, 2.15, rgb(112, 60, 32), M.Slate)
-	disco(6.3, 0.25, 2.7, rgb(255, 196, 56))
-	for _, p in { { 6, 3.1 }, { 5.7, 3.6 }, { 5, 4.1 }, { 3.9, 4.55 }, { 2.4, 4.95 } } do
-		disco(p[1], 0.55, p[2], C.pao)
+	local function folha(lado, y, giro, h, cor, mat)
+		P.bloco(pai, v3(lado * k, h * k, lado * k), g * cf(0, y * k, 0) * CFrame.Angles(0, rad(giro), 0), cor, mat, "Hamburguer")
 	end
-	for i = 0, 8 do
-		local a = i * 2 * math.pi / 9
-		P.bola(pai, 0.35 * k, g * cf(math.cos(a) * 2.3 * k, 4.35 * k, math.sin(a) * 2.3 * k), C.creme, nil, "Gergelim")
+	disco(5.5, 0.4, 0.2, rgb(194, 118, 46))
+	disco(6, 0.9, 0.8, C.pao)
+	for i = 0, 2 do -- alface: três folhas giradas, para a borda ficar recortada
+		folha(4.85, 1.36 + i * 0.09, i * 30, 0.2, if i == 1 then rgb(134, 196, 78) else rgb(98, 164, 54), M.Fabric)
+	end
+	disco(5.9, 0.28, 1.76, rgb(214, 66, 50))
+	disco(6.35, 0.55, 2.25, rgb(112, 60, 32), M.Slate)
+	disco(6, 0.8, 2.25, rgb(92, 48, 26), M.Slate)
+	folha(4.8, 2.72, 18, 0.18, rgb(255, 196, 56))
+	disco(6, 0.16, 2.86, rgb(150, 84, 30))
+	P.cupula(pai, 6.2 * k, 2.3 * k, g * cf(0, 2.92 * k, 0), rgb(208, 126, 48), nil, "Hamburguer")
+	for i = 0, 8 do -- gergelim, em cima da cúpula
+		local raio = if i < 3 then 0.9 else 2
+		local a = i * 2 * math.pi / (if i < 3 then 3 else 6) + (if i < 3 then 0.4 else 0)
+		local y = 2.92 + 2.3 * math.sqrt(1 - (raio / 3.1) ^ 2)
+		P.bola(pai, 0.3 * k, g * cf(math.cos(a) * raio * k, y * k, math.sin(a) * raio * k), C.creme, nil, "Gergelim")
 	end
 end
 

@@ -1,4 +1,4 @@
--- Modo de construir: mira, fantasma verde ou vermelho, colocar, mover e guardar.
+-- Modo de construir: mira, fantasma azul ou vermelho, colocar, mover e guardar.
 -- Computador: o fantasma segue o mouse, clique coloca, segurar o botão faz a parede ou o piso em linha, R gira.
 -- Celular: toque mira e o botão Colocar confirma; tocar de novo no mesmo lugar também coloca.
 -- Quem decide é o servidor; aqui as mesmas regras (Planta) só pintam o fantasma.
@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Catalogo = require(Compartilhado:WaitForChild("Catalogo"))
+local Cores = require(Compartilhado:WaitForChild("Cores"))
 local Mapa = require(Compartilhado:WaitForChild("Mapa"))
 local Planta = require(Compartilhado:WaitForChild("Planta"))
 local Moldes = ReplicatedStorage:WaitForChild("Moldes")
@@ -17,13 +18,16 @@ local jogador = game:GetService("Players").LocalPlayer
 local Construir = {}
 
 Construir.ativo = false
-Construir.modo = "por" -- "por", "mover" ou "tirar"
+Construir.modo = "por" -- "por", "mover", "tirar" ou "pintar"
 Construir.item = nil :: string?
 Construir.movendo = nil :: string? -- objeto na mão, no modo mover
+Construir.parte = "cor" :: Cores.Parte -- o que a paleta muda: a cor principal ou o detalhe
+Construir.pincel = nil :: number? -- a cor do modo pintar; nil é a original
 Construir.aoMudar = function() end -- a tela se redesenha
 Construir.aoErrar = function(_codigo: string, _valores: any) end
 
 local estado: any = nil
+local escolhas: { [string]: { cor: number?, detalhe: number? } } = {} -- a cor de cada item da loja
 local pedir: RemoteFunction = nil
 local giro = 0
 local mira: Vector2? = nil -- celular: o lugar tocado, em medidas do lote
@@ -33,7 +37,7 @@ local reta: string? = nil -- a parede onde o arraste começou: as outras seguem 
 local fila: { { string } } = {} -- paredes e pisos esperando a vez de ir ao servidor
 local naFila: { [string]: boolean } = {}
 
-local VERDE, VERMELHO, AMARELO = Color3.fromRGB(91, 214, 107), Color3.fromRGB(255, 80, 66), Color3.fromRGB(255, 205, 90)
+local AZUL, VERMELHO, AMARELO = Color3.fromRGB(56, 170, 255), Color3.fromRGB(255, 80, 66), Color3.fromRGB(255, 205, 90)
 
 local pasta = Instance.new("Folder")
 pasta.Name = "BuildGhost"
@@ -62,6 +66,40 @@ end
 
 function Construir.noToque(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
+
+------------------------------------------------------------------ grade no chão
+
+-- um risco a cada quadrado; azul na beirada do lote
+local grade: Folder? = nil
+local function mostrarGrade(sim: boolean)
+	if grade then
+		grade:Destroy()
+		grade = nil
+	end
+	if not sim then
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name = "BuildGrid"
+	local L, lugar = Mapa.LOTE, Mapa.lote(estado.lote)
+	for k = 0, L / Planta.PASSO do
+		local v = k * Planta.PASSO - L / 2
+		local borda = math.abs(v) == L / 2
+		local grosso = if borda then 0.25 else 0.12
+		for _, deitada in { true, false } do
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Material = Enum.Material.Neon
+			p.Color = if borda then Color3.fromRGB(90, 220, 255) else Color3.fromRGB(240, 248, 255)
+			p.Transparency = if borda then 0.35 else 0.72
+			p.Size = if deitada then Vector3.new(L, 0.04, grosso) else Vector3.new(grosso, 0.04, L)
+			p.CFrame = lugar * (if deitada then CFrame.new(0, 0.43, v) else CFrame.new(v, 0.43, 0))
+			p.Parent = f
+		end
+	end
+	f.Parent = workspace
+	grade = f
 end
 
 ------------------------------------------------------------------ mira
@@ -133,9 +171,14 @@ local function trocarFantasma(id: string?)
 		return
 	end
 	local m = Moldes[id]:Clone()
+	for _, d in m:GetChildren() do
+		if string.match(d.Name, "^Level%d$") then
+			d:Destroy()
+		end
+	end
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.CanCollide, d.CanQuery, d.CastShadow = false, false, false
+			d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = false, false, false, false
 			d.Material = Enum.Material.Neon
 			d:RemoveTag("Blades")
 			d:RemoveTag("NightLight")
@@ -145,16 +188,51 @@ local function trocarFantasma(id: string?)
 			if d:IsA("MeshPart") then
 				d.TextureID = ""
 			end
-		elseif d:IsA("Light") or d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("SurfaceGui") then
+		elseif d:IsA("Light") or d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") then
 			d:Destroy()
 		elseif d:IsA("SpecialMesh") then
 			d.TextureId = ""
 		end
 	end
+	for _, d in m:GetDescendants() do
+		d:RemoveTag("DoorLeaf")
+	end
+	-- os quadrados que ele ocupa, acesos no chão
+	local item = Catalogo.porId[id]
+	if item.tipo == "objeto" and not item.fixo then
+		local q = Planta.PASSO
+		local a, b = item.largura / q, item.fundo / q
+		for i = 1, a do
+			for j = 1, b do
+				local ocupa = not item.cruz or i == (a + 1) / 2 or j == (b + 1) / 2
+				if ocupa and (not item.pontas or i == 1 or i == a) then
+					local p = Instance.new("Part")
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					p.Material, p.Transparency = Enum.Material.Neon, 0.7
+					p.Size = Vector3.new(q - 0.3, 0.05, q - 0.3)
+					p.CFrame = m:GetPivot() * CFrame.new((i - (a + 1) / 2) * q, 0.2, (j - (b + 1) / 2) * q)
+					p.Parent = m
+				end
+			end
+		end
+	end
 	fantasma, corDoFantasma = m, nil
 end
 
-type Alvo = { tipo: string, chave: string?, x: number, z: number, giro: number, problema: string? }
+type Alvo = { tipo: string, chave: string?, x: number, y: number?, z: number, giro: number, problema: string? }
+
+-- os de lugar fixo: a conta do telhado é grande, então só refaz quando a planta muda
+local fixos: { planta: any, [string]: Vector3 } = { planta = nil }
+local function lugarFixo(id: string): Vector3
+	if fixos.planta ~= estado.planta then
+		fixos = { planta = estado.planta }
+	end
+	if not fixos[id] then
+		local x, y, z = Planta.lugar(estado.planta, { id = id, x = 0, z = 0, giro = 0 })
+		fixos[id] = Vector3.new(x, y, z)
+	end
+	return fixos[id]
+end
 
 local function alvoDe(id: string, p: Vector2): Alvo?
 	local tipo = Catalogo.porId[id].tipo
@@ -163,24 +241,23 @@ local function alvoDe(id: string, p: Vector2): Alvo?
 		return nil
 	end
 	if tipo == "parede" then
-		local chave = Planta.linhaPerto(p.X, p.Y)
-		if segurando and reta then
-			local lado, i, j = table.unpack(string.split(reta, ":"))
-			local qi, qj = table.unpack(string.split(Planta.quadradoEm(p.X, p.Y), ":"))
-			chave = if lado == "h" then `h:{qi}:{j}` else `v:{i}:{qj}`
-		end
-		local x, z, g = Planta.ondeParede(chave)
+		local chave = Planta.linhaPara(id, p.X, p.Y, if segurando then reta else nil)
+		local x, z, g = Planta.ondeParede(chave, id)
 		return { tipo = tipo, chave = chave, x = x, z = z, giro = g, problema = Planta.problemaParede(estado.planta, chave, id) }
 	elseif tipo == "piso" then
 		local chave = Planta.quadradoEm(p.X, p.Y)
 		local x, z = Planta.ondePiso(chave)
 		return { tipo = tipo, chave = chave, x = x, z = z, giro = 0, problema = Planta.problemaPiso(estado.planta, chave, id) }
 	end
-	local x, z, g = Planta.encaixar(p.X, p.Y, giro)
+	local x, z, g = Planta.encaixar(id, p.X, p.Y, giro)
 	local problema = Planta.problemaObjeto(estado.planta, { id = id, x = x, z = z, giro = g }, Construir.movendo)
-	local limite = Catalogo.limite(id, estado.fama)
-	if not problema and not Construir.movendo and limite and (estado.estoque[id] or 0) == 0 and Planta.contar(estado.planta, id) >= limite then
+	local limite, comum = Catalogo.limite(id, estado.fama), Catalogo.serve(id)
+	if not problema and not Construir.movendo and limite and ((estado.estoque[id] or 0) == 0 or comum ~= id) and Planta.contar(estado.planta, comum) >= limite then
 		problema = "build.limit"
+	end
+	if Catalogo.porId[id].fixo then
+		local certo = lugarFixo(id)
+		return { tipo = tipo, x = certo.X, y = certo.Y + 0.05, z = certo.Z, giro = g, problema = problema }
 	end
 	return { tipo = tipo, x = x, z = z, giro = g, problema = problema }
 end
@@ -240,13 +317,13 @@ local function colocar(a: Alvo)
 			mira = nil
 			Construir.aoMudar()
 		end
-	elseif enviar("objeto", id, a.x, a.z, a.giro) then
+	elseif enviar("objeto", id, a.x, a.z, a.giro, Construir.escolha(id).cor, Construir.escolha(id).detalhe) then
 		mira = nil
 		Construir.aoMudar()
 	end
 end
 
--- modos mover e guardar: escolhe a peça apontada
+-- modos mover, guardar e pintar: escolhe a peça apontada
 local function escolher(m: Model?)
 	if not m then
 		return
@@ -254,6 +331,12 @@ local function escolher(m: Model?)
 	local tipo, chave = m:GetAttribute("Tipo"), m:GetAttribute("Chave")
 	if Construir.modo == "tirar" then
 		enviar("tirar", tipo, chave)
+	elseif Construir.modo == "pintar" then
+		if tipo == "objeto" then
+			enviar("pintar", chave, Construir.parte, Construir.pincel)
+		else
+			Construir.aoErrar("build.no_paint", nil)
+		end
 	elseif tipo == "objeto" then
 		local o = estado.planta.objetos[chave]
 		if o then
@@ -275,8 +358,10 @@ end
 
 function Construir.ligar(sim: boolean)
 	Construir.ativo = sim
+	jogador:SetAttribute("Construindo", sim) -- a placa de fama em cima do lote se esconde (Cenario)
 	Construir.modo, Construir.item, Construir.movendo = "por", nil, nil
 	mira, segurando = nil, false
+	mostrarGrade(sim)
 	-- de longe, e o servidor deixa a câmera ver através das paredes
 	task.spawn(function()
 		pedir:InvokeServer("camera", sim)
@@ -303,6 +388,29 @@ end
 function Construir.mudarModo(modo: string)
 	Construir.modo = if Construir.modo == modo then "por" else modo
 	Construir.item, Construir.movendo, mira = nil, nil, nil
+	Construir.aoMudar()
+end
+
+-- As cores com que o item vai ser colocado.
+function Construir.escolha(id: string): { cor: number?, detalhe: number? }
+	escolhas[id] = escolhas[id] or {}
+	return escolhas[id]
+end
+
+-- A cor marcada na paleta agora, e trocar por outra (nil = a original).
+function Construir.corAtual(): number?
+	return if Construir.item then (Construir.escolha(Construir.item) :: any)[Construir.parte] else Construir.pincel
+end
+function Construir.escolherCor(n: number?)
+	if Construir.item then
+		(Construir.escolha(Construir.item) :: any)[Construir.parte] = n
+	else
+		Construir.pincel = n
+	end
+	Construir.aoMudar()
+end
+function Construir.escolherParte(parte: Cores.Parte)
+	Construir.parte = parte
 	Construir.aoMudar()
 end
 
@@ -384,9 +492,9 @@ RunService.RenderStepped:Connect(function()
 		local p = if Construir.noToque() then mira else noChao(raio())
 		local a = p and alvoDe(id, p)
 		if a then
-			fantasma:PivotTo(Mapa.lote(estado.lote) * CFrame.new(a.x, if a.tipo == "objeto" then 0.3 else 0.05, a.z) * CFrame.Angles(0, math.rad(a.giro), 0))
+			fantasma:PivotTo(Mapa.lote(estado.lote) * CFrame.new(a.x, a.y or (if a.tipo == "objeto" then 0.3 else 0.05), a.z) * CFrame.Angles(0, math.rad(a.giro), 0))
 			fantasma.Parent = pasta
-			pintarFantasma(if a.problema then VERMELHO else VERDE)
+			pintarFantasma(if a.problema then VERMELHO else AZUL)
 			brilho.Enabled = false
 			if segurando and a.chave and not a.problema then
 				task.spawn(pintar, a.tipo, a.chave, id)
@@ -398,7 +506,10 @@ RunService.RenderStepped:Connect(function()
 		local m = pecaEm(raio())
 		if m and (Construir.modo == "tirar" or m:GetAttribute("Tipo") == "objeto") then
 			brilho.Adornee, brilho.Enabled = m, true
-			brilho.FillColor = if Construir.modo == "tirar" then VERMELHO else AMARELO
+			brilho.FillColor = if Construir.modo == "tirar"
+				then VERMELHO
+				elseif Construir.modo == "pintar" and Construir.pincel then Cores.rgb(Construir.pincel)
+				else AMARELO
 			brilho.OutlineColor = brilho.FillColor
 			return
 		end

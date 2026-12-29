@@ -6,8 +6,22 @@ local roblox = require("@lune/roblox")
 
 local AQUI = debug.info(1, "s"):gsub("\\", "/"):gsub('^%[string "', ""):gsub('"%]$', "")
 local RAIZ = AQUI:match("^(.*)/ferramentas/[^/]*$") or "."
-local SERVIDOR = { Salao = true, Cozinha = true, Equipe = true, Salvo = true, Perfil = true }
+local SERVIDOR = { Salao = true, Cozinha = true, Equipe = true, Salvo = true, Perfil = true, Garagem = true }
+for _, nome in { "Amigos", "Entregas", "Veiculos", "Ranking", "Objetos", "Eventos", "Robos" } do
+	SERVIDOR["Modulo" .. nome] = true
+end
 local prontos, pasta = {}, {}
+-- o `task` dos módulos; um teste com relógio próprio troca as funções daqui (teste-servidor)
+local tempo = {
+	spawn = function(funcao, ...)
+		funcao(...)
+	end,
+	wait = function() end,
+	agora = os.time,
+}
+local mundo = { GetServerTimeNow = function()
+	return tempo.agora()
+end }
 function pasta:WaitForChild(nome)
 	return if nome == "Compartilhado" then pasta else nome
 end
@@ -19,7 +33,7 @@ local function carregar(nome)
 	if not prontos[nome] then
 		local onde = if SERVIDOR[nome] then "ServerScriptService/Servidor" else "ReplicatedStorage/Compartilhado"
 		prontos[nome] = luau.load(fs.readFile(`{RAIZ}/src/{onde}/{nome}.luau`), { debugName = nome, environment = {
-			Vector3 = roblox.Vector3, CFrame = roblox.CFrame, warn = warn, game = jogo,
+			Vector3 = roblox.Vector3, CFrame = roblox.CFrame, warn = warn, game = jogo, workspace = mundo, task = tempo,
 			script = { Parent = pasta }, require = carregar,
 		} })()
 	end
@@ -43,7 +57,7 @@ end
 -- `q`: dinheiro, semente, fama, niveis, equipe, salvo (de Cozinha:guardar), bezerros
 local function restaurante(p, agora, q)
 	local sorte = q.semente or 7
-	local r = { p = p, dinheiro = q.dinheiro or 60, gastou = 0, mao = { n = 0 }, colhido = 0, partes = {}, cenas = {}, equipe = q.equipe or {}, niveis = q.niveis or {}, xp = 0 }
+	local r = { p = p, dinheiro = q.dinheiro or 60, gastou = 0, mao = { n = 0 }, colhido = 0, partes = {}, cenas = {}, equipe = q.equipe or {}, niveis = q.niveis or {}, xp = 0, compraSozinho = q.bezerros == true }
 	r.s = Salao.novo(p, Planta.semCaminho(p), q.fama or 0.1, agora, {
 		sorteio = function()
 			sorte = (sorte * 16807) % 2147483647
@@ -112,7 +126,7 @@ local function restaurante(p, agora, q)
 		r.c:passo(t)
 		r.t:passo(t)
 		r.s:passo(t)
-		r.c:verMesas(r.s:mesasAgora())
+		r.c:verPedidos(r.s:pedidosAgora())
 		r.c:enviar()
 	end
 	function r.mudou(t)
@@ -135,15 +149,32 @@ local function restaurante(p, agora, q)
 				r.gastou += v
 				return true
 			end,
-			servir = function(mesa, n)
-				return r.s:servir(mesa, n, t)
-			end,
-			limpar = function(mesa)
-				r.s:limparMesa(mesa)
+			servir = function()
+				return r.s:entregar(t)
 			end,
 		})
 	end
 	return r
+end
+
+-- Põe mais uma ferramenta igual onde couber, sem tapar caminho nenhum. Devolve o uid.
+local function segunda(p, id: string): string
+	for z = -46, 46, 4 do
+		for x = -46, 46, 4 do
+			for _, giro in { 0, 90 } do
+				local cx, cz, g = Planta.encaixar(id, x, z, giro)
+				local o = { id = id, x = cx, z = cz, giro = g }
+				if not Planta.problemaObjeto(p, o) then
+					local uid = Planta.por(p, id, cx, cz, g)
+					if #Planta.semCaminho(p) == 0 then
+						return uid
+					end
+					p.objetos[uid] = nil
+				end
+			end
+		end
+	end
+	error("não coube: " .. id)
 end
 
 -- tudo o que existe de pão e de carne, em qualquer forma (menos o que já foi comido)
@@ -151,17 +182,10 @@ local function contar(r)
 	local k = r.c.e.k
 	local maos = r.t:maos()
 	table.insert(maos, r.mao)
-	local comidos = r.s.servidos + (if r.s.garcom then r.s.garcom.mao or 0 else 0)
-	for _, g in r.s.grupos do
-		if g.estado ~= "saindo" then
-			for _, q in g.pessoas do
-				comidos += if q.come then 1 else 0
-			end
-		end
-	end
-	local lanches = k.lanches + comidos
-	local pao = k.trigo + k.moe + k.farinha + k.massa + k.assa + k.assado + k.pao + lanches
-	local carne = k.frig * Progresso.valor(r.niveis, "carnes") + k.doca + k.cru + k.moida + k.frita + k.fritas + lanches
+	local comidos = r.s.servidos + r.s:nasBandejas()
+	local lanches = k.lanches + k.monta + comidos
+	local pao = k.trigo + k.moe + k.farinha + k.massa + k.sova + k.pronta + k.assa + k.assado + k.pao + lanches
+	local carne = k.frig * Progresso.valor(r.niveis, "carnes") + k.doca + k.cru + k.moi + k.moida + k.frita + k.fritas + lanches
 	for _ in r.c.boisAndando do
 		carne += Progresso.valor(r.niveis, "carnes")
 	end
@@ -192,17 +216,9 @@ local function robo(r, t)
 		return
 	end
 	r.livre = t + 0.5
-	local codigo, id, uid = Tarefas.guia(r.c.e, r.mao, r.dinheiro)
+	local codigo, id, uid = Tarefas.guia(r.c.e, r.mao, r.dinheiro, r.compraSozinho)
 	if not codigo then
 		r.parado = (r.parado or 0) + 0.5
-		if r.equipe.salon and r.c.e.k.lanches >= 5 and r.mao.n == 0 then -- balcão cheio: serve também
-			for mesa, n in r.c.e.m do
-				if n > 0 then
-					r.usar("counter", r.s.balcoes[1], t)
-					break
-				end
-			end
-		end
 		return
 	end
 	confere("texto da dica", Textos.tem(codigo), codigo)
@@ -233,4 +249,4 @@ local function fim()
 	print(`{feitos} conferências, {erros} erros`)
 end
 
-return { carregar = carregar, confere = confere, restaurante = restaurante, contar = contar, negativo = negativo, robo = robo, fim = fim, jogo = jogo, pasta = pasta }
+return { segunda = segunda, carregar = carregar, confere = confere, restaurante = restaurante, contar = contar, negativo = negativo, robo = robo, fim = fim, jogo = jogo, pasta = pasta, tempo = tempo }

@@ -310,9 +310,49 @@ end
 
 ------------------------------------------------------------------ máquinas
 
-local MAQUINA: { [string]: (Lote, Peca, any) -> () } = {
-	mill = function(_, q, k)
-		local moendo = k.moe > 0
+-- peças que só aparecem quando o funcionário do aparelho evolui
+local function melhorado(q: Peca, nivel: number)
+	for n = 2, 4 do
+		ver(q, "Level" .. n, nivel >= n)
+	end
+end
+
+-- uma luzinha: acesa na cor pedida, ou apagada
+local function acender(q: Peca, nome: string, cor: Color3?)
+	local chave = nome .. "Cor"
+	local agora = if cor then cor:ToHex() else ""
+	local p = q.visto[chave] ~= agora and q.m:FindFirstChild(nome, true)
+	if p and p:IsA("BasePart") then
+		q.visto[chave] = agora
+		p.Color = cor or rgb(70, 62, 60)
+		p.Material = if cor then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	end
+end
+local function visor(q: Peca, trabalhando: boolean, pronto: boolean)
+	acender(q, "Digits", if trabalhando then rgb(255, 90, 60) else rgb(90, 255, 140))
+	acender(q, "Lamp", if trabalhando then rgb(255, 60, 40) elseif pronto then rgb(90, 255, 140) else nil)
+end
+
+-- o vapor do óleo, igual ao do Último Hambúrguer
+local function vapor(oleo: BasePart): ParticleEmitter
+	local v = oleo:FindFirstChildOfClass("ParticleEmitter")
+	if not v then
+		v = Instance.new("ParticleEmitter")
+		v.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		v.Color = ColorSequence.new(rgb(255, 244, 214))
+		v.Size = NumberSequence.new(0.25, 0.9)
+		v.Transparency = NumberSequence.new(0.65, 1)
+		v.Lifetime = NumberRange.new(0.5, 1.1)
+		v.Speed = NumberRange.new(0.8, 1.8)
+		v.Rate = 14
+		v.Parent = oleo
+	end
+	return v
+end
+
+local MAQUINA: { [string]: (Lote, Peca, any, number, string) -> () } = {
+	mill = function(_, q, k, dentro)
+		local moendo = dentro > 0
 		som(q, "moinho", moendo)
 		verLista(q, "Sheaf", 3, math.ceil((k.trigo + k.moe) / 4))
 		verLista(q, "Bag", 3, math.ceil(k.farinha / 3))
@@ -326,18 +366,20 @@ local MAQUINA: { [string]: (Lote, Peca, any) -> () } = {
 	end,
 	dough = function(_, q, k)
 		verLista(q, "Sack", 2, math.ceil(k.massa / 4))
-		verLista(q, "Dough", 3, k.massa)
+		verLista(q, "Dough", 3, k.massa + k.sova + k.pronta)
 	end,
-	oven = function(_, q, k)
-		local aceso = k.assa > 0
+	oven = function(_, q, k, dentro, lugar)
+		local aceso = dentro > 0
 		som(q, "forno", aceso)
-		verLista(q, "Baked", 2, k.assado)
+		verLista(q, "Baked", 6, if k.assado > 0 then k.assado else dentro)
+		melhorado(q, Progresso.aparencia(k.equipe[lugar]))
+		visor(q, aceso, k.assado > 0)
 		if q.visto.aceso ~= aceso then
 			q.visto.aceso = aceso
 			local fogo = q.m:FindFirstChild("Fire", true)
 			if fogo and fogo:IsA("BasePart") then
 				fogo.Color = if aceso then rgb(255, 140, 50) else rgb(70, 40, 30)
-				fogo.Material = if aceso then Enum.Material.Neon else Enum.Material.Glass
+				fogo.Material = if aceso then Enum.Material.Neon else Enum.Material.SmoothPlastic
 				local luz = fogo:FindFirstChildWhichIsA("Light")
 				if luz then
 					luz.Enabled = aceso
@@ -346,17 +388,33 @@ local MAQUINA: { [string]: (Lote, Peca, any) -> () } = {
 		end
 	end,
 	rack = function(_, q, k)
-		verLista(q, "Bun", 9, k.pao)
+		verLista(q, "Bun", 18, k.pao)
 	end,
-	grinder = function(_, q, k)
-		ver(q, "Meat1", k.cru > 0)
+	grinder = function(_, q, k, dentro, lugar)
+		ver(q, "Meat1", k.cru + dentro > 0)
+		melhorado(q, Progresso.aparencia(k.equipe[lugar]))
+		acender(q, "Light", if dentro > 0 then rgb(255, 170, 60) else nil)
 	end,
-	fryer = function(_, q, k)
-		som(q, "fritadeira", k.frita > 0)
-		verLista(q, "Patty", 2, k.frita)
+	fridge = function(_, q, k)
+		verLista(q, "Box", 6, math.ceil(k.moida / 2))
+	end,
+	fryer = function(_, q, k, dentro, lugar)
+		local frita = dentro > 0
+		som(q, "fritadeira", frita)
+		verLista(q, "Patty", 8, dentro)
+		melhorado(q, Progresso.aparencia(k.equipe[lugar]))
+		visor(q, frita, false)
+		if q.visto.frita ~= frita then
+			q.visto.frita = frita
+			for _, d in q.m:GetChildren() do
+				if d.Name == "Oil" and d:IsA("BasePart") then
+					vapor(d).Enabled = frita
+				end
+			end
+		end
 	end,
 	assembly = function(_, q, k)
-		verLista(q, "Bun", 2, k.pao)
+		verLista(q, "Bun", 4, k.pao)
 		verLista(q, "Cooked", 4, k.fritas)
 		ver(q, "Burger", #k.balcoes == 0 and k.lanches > 0)
 	end,
@@ -372,7 +430,8 @@ local function atualizar(l: Lote, e: any, agora: number)
 		elseif e["p" .. uid] then
 			pastar(l, q, e["p" .. uid], agora, vivos)
 		elseif MAQUINA[q.id] then
-			MAQUINA[q.id](l, q, k)
+			local lugar = if k.tem[q.id .. "2"] == uid then q.id .. "2" else q.id
+			MAQUINA[q.id](l, q, k, if Tarefas.DENTRO[q.id] then Tarefas.dentro(k, lugar) else 0, lugar)
 		end
 		montagem = if q.id == "assembly" then q else montagem
 	end
@@ -394,7 +453,7 @@ local function atualizar(l: Lote, e: any, agora: number)
 	if l.feitos and k.feitos > l.feitos and montagem then
 		local para = lugarDoLanche(l, k, math.max(1, k.lanches))
 		if para then
-			voar(l, montagem.cf * cf(0.9, 4, -0.5), para)
+			voar(l, montagem.cf * cf(0, 4, -0.5), para)
 		end
 	end
 	l.feitos = k.feitos

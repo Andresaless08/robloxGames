@@ -1,22 +1,28 @@
--- A tela do jogador: fama, dinheiro, relógio, o que leva na mão, botões da esquerda, barra de construção, avisos,
--- e o telhado que some.
+-- Liga tudo na tela do jogador: a tela de jogar (Hud), a de construir (TelaObra), o painel, os avisos, os sons
+-- de colocar, e o telhado que some.
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 
 local Compartilhado = ReplicatedStorage:WaitForChild("Compartilhado")
 local Catalogo = require(Compartilhado:WaitForChild("Catalogo"))
-local Planta = require(Compartilhado:WaitForChild("Planta"))
+local Extras = require(Compartilhado:WaitForChild("Extras"))
+local Numeros = require(Compartilhado:WaitForChild("Numeros"))
 local Progresso = require(Compartilhado:WaitForChild("Progresso"))
 local Textos = require(Compartilhado:WaitForChild("Textos"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Construir = require(script.Parent:WaitForChild("Construir"))
+local Hud = require(script.Parent:WaitForChild("Hud"))
+local TelaObra = require(script.Parent:WaitForChild("TelaObra"))
 local Painel = require(script.Parent:WaitForChild("Painel"))
+local Detalhe = require(script.Parent:WaitForChild("Detalhe"))
+local Canal = require(script.Parent:WaitForChild("Canal"))
+local Janela = require(script.Parent:WaitForChild("Janela"))
 local Sons = require(script.Parent:WaitForChild("Sons"))
 local Trabalho = require(script.Parent:WaitForChild("Trabalho"))
 local Ceu = require(script.Parent:WaitForChild("Ceu"))
-local Relogio = require(Compartilhado:WaitForChild("Relogio"))
-local Moldes = ReplicatedStorage:WaitForChild("Moldes")
 
 local jogador = Players.LocalPlayer
 local idioma = Textos.idiomaDe(LocalizationService.RobloxLocaleId)
@@ -27,61 +33,57 @@ local COR = Ui.COR
 
 local tela = Ui.criar("ScreenGui", { Name = "Game", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, jogador:WaitForChild("PlayerGui"))
 local estado: any = nil
-local aba = "walls"
 
------------------------------------------------------------------- peças fixas da tela
-
-local carteira = Ui.vidro({ Name = "Money", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8) }, tela)
-local moeda = Ui.icone("moeda", { Size = UDim2.new(0, 34, 0, 34), Position = UDim2.new(0, 8, 0.5, -17) }, carteira)
-local valor = Ui.texto({ Position = UDim2.new(0, 48, 0.12, 0), Size = UDim2.new(1, -60, 0.76, 0), TextXAlignment = Enum.TextXAlignment.Left }, carteira)
-
--- fama, do outro lado: a estrela, o número, e quanto falta para o próximo 0.1
-local fichaFama = Ui.vidro({ Name = "Fame", AnchorPoint = Vector2.new(1, 0) }, tela)
-Ui.icone("estrela", { Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0, 9, 0.5, -15) }, fichaFama)
-local valorFama = Ui.texto({ Position = UDim2.new(0, 46, 0.1, 0), Size = UDim2.new(1, -56, 0.56, 0) }, fichaFama)
-local trilhoFama = Ui.criar("Frame", { Position = UDim2.new(0, 48, 0.72, 0), Size = UDim2.new(1, -60, 0.14, 0), BackgroundColor3 = COR.linha, BorderSizePixel = 0 }, fichaFama)
-Ui.canto(trilhoFama, 6)
-local barraFama = Ui.criar("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = COR.laranja, BorderSizePixel = 0 }, trilhoFama)
-Ui.canto(barraFama, 6)
-
--- relógio do dia, ao lado do dinheiro
-local relogio = Ui.vidro({ Name = "Clock" }, tela)
-local lugarDoAstro = { Size = UDim2.fromOffset(28, 28), Position = UDim2.new(0, 10, 0.5, -14) }
-local sol, lua = Ui.icone("sol", lugarDoAstro, relogio), Ui.icone("lua", lugarDoAstro, relogio)
-local horas = Ui.texto({ Position = UDim2.new(0, 44, 0.16, 0), Size = UDim2.new(1, -54, 0.68, 0) }, relogio)
-local function acertarRelogio()
-	local hora = Ceu.hora()
-	horas.Text = Relogio.texto(hora)
-	lua.Visible = Relogio.noite(hora)
-	sol.Visible = not lua.Visible
-end
-
--- o que leva na mão, e o xis para largar
-local ICONE_DO_ITEM = { trigo = "trigo", farinha = "farinha", milho = "milho", carne = "carne", lanche = "hamburguer" }
-local naMao = Ui.vidro({ Name = "Hand", AnchorPoint = Vector2.new(0.5, 1), Visible = false }, tela)
-local desenhos = {}
-for item, nome in ICONE_DO_ITEM do
-	desenhos[item] = Ui.icone(nome, { Position = UDim2.fromScale(0.05, 0.1), Size = UDim2.fromScale(0.3, 0.8), Visible = false }, naMao)
-end
-local quantos = Ui.texto({ Position = UDim2.fromScale(0.36, 0.16), Size = UDim2.fromScale(0.3, 0.68) }, naMao)
-local largar = Ui.criar("ImageButton", { Name = "Drop", BackgroundColor3 = COR.cartao, BorderSizePixel = 0, Position = UDim2.fromScale(0.7, 0), Size = UDim2.fromScale(0.3, 1) }, naMao)
-Ui.canto(largar, 14)
-Ui.icone("xis", { Position = UDim2.fromScale(0.25, 0.25), Size = UDim2.fromScale(0.5, 0.5) }, largar)
-largar.Activated:Connect(function()
-	Trabalho.largar()
+local remotos = ReplicatedStorage:WaitForChild("Remotos")
+local pedir = remotos:WaitForChild("Pedir") :: RemoteFunction
+-- a lista de jogadores do Roblox abriria em cima do menu
+task.spawn(function()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	end)
 end)
 
-local dica = Ui.vidro({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Visible = false }, tela)
-local textoDica = Ui.texto({ Position = UDim2.fromScale(0.04, 0.15), Size = UDim2.fromScale(0.92, 0.7) }, dica)
+local hud = Hud.criar(tela, t, {
+	construir = function()
+		Construir.ligar(true)
+	end,
+	melhorias = function()
+		Painel.abrir("upgrades")
+	end,
+	equipe = function()
+		Painel.abrir("team")
+	end,
+	largar = Trabalho.largar,
+	agir = function()
+		Trabalho.agir() -- sem o que o toque manda junto: ali vai o lugar
+	end,
+})
+local obra = TelaObra.criar(tela.Parent :: Instance, t)
 
-local recado = Ui.vidro({ Name = "Toast", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), BackgroundColor3 = COR.perigo, Visible = false }, tela)
-local textoRecado = Ui.texto({ Position = UDim2.fromScale(0.05, 0.15), Size = UDim2.fromScale(0.9, 0.7) }, recado)
+------------------------------------------------------------------ dica e avisos
+
+local dica = Ui.vidro({ Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Visible = false }, tela)
+local cantoDica = dica:FindFirstChildOfClass("UICorner") :: UICorner
+cantoDica.CornerRadius = UDim.new(0, 24)
+local selo = Ui.criar("TextLabel", { Text = "!", FontFace = Ui.NUMERO, TextSize = 20, TextColor3 = COR.vidro, BackgroundColor3 = COR.laranja, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Size = UDim2.fromOffset(28, 28) }, dica)
+Ui.canto(selo, 14)
+local textoDica = Ui.texto({ Position = UDim2.new(0, 46, 0.2, 0), Size = UDim2.new(1, -62, 0.6, 0) }, dica)
+
+local recado = Ui.vidro({ Name = "Toast", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Visible = false, ZIndex = 9 }, tela)
+local bordaRecado = Ui.borda(recado, COR.perigo, 2)
+local textoRecado = Ui.texto({ Position = UDim2.fromScale(0.05, 0.18), Size = UDim2.fromScale(0.9, 0.64) }, recado)
 local vez = 0
 local function mostrarRecado(codigo: string, valores: any?, cor: Color3)
+	if Construir.ativo then
+		obra.falar(t(codigo, valores), cor == COR.perigo)
+		return
+	end
 	vez += 1
 	local minha = vez
 	textoRecado.Text = t(codigo, valores)
-	recado.BackgroundColor3 = cor
+	bordaRecado.Color = cor
+	-- na tela baixa do celular, desce para não tapar o cartão do pedido urgente
+	recado.Position = UDim2.new(0.5, 0, 0.3, if tela:GetAttribute("Urgente") and workspace.CurrentCamera.ViewportSize.Y < 500 then 24 else 0)
 	recado.Visible = true
 	task.delay(2.2, function()
 		if vez == minha then
@@ -104,12 +106,15 @@ local function novidades(antes: any, novo: any)
 		end
 		for _, item in Catalogo.ITENS do
 			if item.fama and Progresso.liberou(fama, item.fama) and not Progresso.liberou(Progresso.fama(antes.passo), item.fama) then
-				codigo, valores.item = "news.item", t("item." .. item.id)
+				codigo, valores.item, valores.tab = "news.item", t("item." .. item.id), t("tab." .. item.aba)
 			end
 		end
 		valores.n = n
 		mostrarRecado(codigo, valores, COR.verdeAgua)
 		Sons.tocar(tela, "comprarVaca")
+		if Progresso.liberou(fama, Numeros.segundaFama) and not Progresso.liberou(Progresso.fama(antes.passo), Numeros.segundaFama) then
+			task.delay(2.6, mostrarRecado, "news.second", nil, COR.verdeAgua) -- depois do aviso da fama
+		end
 	end
 	for _, s in { { "forca", "news.strength" }, { "agilidade", "news.agility" } } do
 		local nivel = Progresso.skill(novo[s[1]])
@@ -120,200 +125,73 @@ local function novidades(antes: any, novo: any)
 	end
 end
 
-local menu = Ui.criar("Frame", { Name = "Menu", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.42, 0), Visible = false }, tela)
-Ui.criar("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
-local botoesMenu = {}
-for i, q in {
-	{ "build", COR.verdeAgua, function() Construir.ligar(true) end },
-	{ "upgrades", COR.cartao, function() Painel.abrir("upgrades") end },
-	{ "team", COR.cartao, function() Painel.abrir("team") end },
-} do
-	botoesMenu[i] = Ui.botao({ Name = q[1], LayoutOrder = i }, t("hud." .. q[1]), q[2], menu)
-	botoesMenu[i].Activated:Connect(q[3])
-end
-
------------------------------------------------------------------- barra de construção
-
-local barra = Ui.vidro({ Name = "BuildBar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Visible = false }, tela)
-local linhaAbas = Ui.criar("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 6) }, barra)
-Ui.criar("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, linhaAbas)
-local lista = Ui.criar("ScrollingFrame", {
-	BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollingDirection = Enum.ScrollingDirection.X,
-	AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
-}, barra)
-Ui.criar("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
-Ui.criar("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingTop = UDim.new(0, 3) }, lista)
-
-local coluna = Ui.criar("Frame", { Name = "Tools", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Visible = false }, tela)
-Ui.criar("UIListLayout", { Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, coluna)
-local ferramentas = {}
-for i, f in {
-	{ "place", COR.verde, function() Construir.confirmar() end },
-	{ "rotate", COR.cartao, function() Construir.girar() end },
-	{ "move", COR.cartao, function() Construir.mudarModo("mover") end },
-	{ "remove", COR.cartao, function() Construir.mudarModo("tirar") end },
-	{ "done", COR.verdeAgua, function() Construir.ligar(false) end },
-} do
-	local b = Ui.botao({ LayoutOrder = i }, t("build." .. f[1]), f[2], coluna)
-	b.Activated:Connect(f[3])
-	ferramentas[f[1]] = b
-end
-
-local abas = {}
-for i, nome in Catalogo.ABAS do
-	local b = Ui.botao({ LayoutOrder = i }, t("tab." .. nome), COR.cartao, linhaAbas)
-	b.Activated:Connect(function()
-		aba = nome
-		Construir.aoMudar()
-	end)
-	abas[nome] = b
-end
-
-local cartoes: { [string]: any } = {}
-for i, item in Catalogo.ITENS do
-	local b = Ui.criar("TextButton", { Name = item.id, LayoutOrder = i, Text = "", BackgroundColor3 = COR.cartao, BorderSizePixel = 0 }, lista)
-	Ui.canto(b, 12)
-	local borda = Ui.borda(b, COR.linha, 1)
-	local quadro = Ui.criar("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.08, 0.03), Size = UDim2.fromScale(0.84, 0.52) }, b)
-	Ui.texto({ Text = t("item." .. item.id), Position = UDim2.fromScale(0.05, 0.56), Size = UDim2.fromScale(0.9, 0.2) }, b)
-	local preco = Ui.texto({ Position = UDim2.fromScale(0.05, 0.77), Size = UDim2.fromScale(0.9, 0.2), TextColor3 = COR.verde }, b)
-	b.Activated:Connect(function()
-		Construir.pegarItem(item.id)
-	end)
-	cartoes[item.id] = { botao = b, borda = borda, quadro = quadro, preco = preco, pode = true }
-end
-
-local function precoDoCartao(id: string): (string, Color3, boolean)
-	local tem = estado.estoque[id] or 0
-	if tem > 0 then
-		return t("build.owned", { n = tem }), COR.laranja, true
-	end
-	local item = Catalogo.porId[id]
-	if not Progresso.liberou(estado.fama, item.fama) then
-		return t("build.fame", { n = string.format("%.1f", item.fama or 0) }), COR.fraco, false
-	end
-	local limite = Catalogo.limite(id, estado.fama)
-	if limite and Planta.contar(estado.planta, id) >= limite then
-		return t("build.max"), COR.fraco, false
-	end
-	local preco = Catalogo.preco(id, estado.comprados[id] or 0)
-	local texto = if preco == 0 then t("build.free") else Ui.dinheiro(preco)
-	if item.bonus then
-		texto ..= "  " .. t("build.bonus", { n = item.bonus })
-	end
-	return texto, if estado.dinheiro >= preco then COR.verde else COR.perigo, estado.dinheiro >= preco
-end
-
 ------------------------------------------------------------------ redesenhar
 
 local function medidas()
 	local e = Ui.escala()
-	carteira.Size = UDim2.fromOffset(math.floor(190 * e), math.max(40, math.floor(48 * e)))
-	relogio.Position = UDim2.new(0.5, math.floor(95 * e) + 8, 0, 8)
-	relogio.Size = UDim2.fromOffset(math.max(124, math.floor(152 * e)), carteira.Size.Y.Offset)
-	fichaFama.Position = UDim2.new(0.5, -math.floor(95 * e) - 8, 0, 8)
-	fichaFama.Size = relogio.Size
-	dica.Position = UDim2.new(0.5, 0, 0, math.max(40, math.floor(48 * e)) + 16)
-	dica.Size = UDim2.fromOffset(math.floor(520 * e), math.floor(48 * e))
+	dica.Size = UDim2.fromOffset(math.floor(440 * e), math.max(38, math.floor(46 * e)))
 	recado.Size = UDim2.fromOffset(math.floor(460 * e), math.floor(56 * e))
-	menu.Size = UDim2.fromOffset(Ui.dedo(138), 3 * (Ui.dedo(58) + 8))
-	for _, b in botoesMenu do
-		b.Size = UDim2.new(1, 0, 0, Ui.dedo(58))
-	end
 	Painel.medidas()
-	naMao.Size = UDim2.fromOffset(Ui.dedo(56) * 3, Ui.dedo(56))
-	naMao.Position = UDim2.new(0.5, 0, 1, -10)
-	local alturaAba, cartao = Ui.dedo(44), math.floor(112 * e)
-	local altura = alturaAba + cartao + 26
-	barra.Size = UDim2.new(0.74, 0, 0, altura)
-	linhaAbas.Size = UDim2.new(1, -16, 0, alturaAba)
-	lista.Position = UDim2.fromOffset(8, alturaAba + 10)
-	lista.Size = UDim2.new(1, -16, 0, cartao + 12)
-	for _, b in abas do
-		b.Size = UDim2.new(1 / #Catalogo.ABAS, -6, 1, 0)
-	end
-	for _, c in cartoes do
-		c.botao.Size = UDim2.fromOffset(cartao, cartao)
-	end
-	coluna.Position = UDim2.new(1, -8, 1, -8)
-	coluna.Size = UDim2.new(0, Ui.dedo(120), 0, 5 * (Ui.dedo(48) + 6))
-	for _, b in ferramentas do
-		b.Size = UDim2.new(1, 0, 0, Ui.dedo(48))
-	end
+	Janela.medidas()
 end
-local remotos = ReplicatedStorage:WaitForChild("Remotos")
-local pedir = remotos:WaitForChild("Pedir") :: RemoteFunction
 Painel.iniciar(tela, pedir, t)
+Detalhe.iniciar(tela, t)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(medidas)
+tela:GetPropertyChangedSignal("AbsoluteSize"):Connect(medidas) -- muda um instante depois da câmera
 medidas()
+
+-- uma janela por vez
+local function ocupada(): boolean
+	return Painel.aberto ~= nil or Janela.aberta ~= nil
+end
 
 local function redesenhar()
 	if not estado then
 		return
 	end
 	local ligado = Construir.ativo and estado.lote ~= nil
-	valor.Text = Ui.dinheiro(estado.dinheiro)
-	valorFama.Text = string.format("%.1f", estado.fama)
-	local pede = Progresso.pedeFama(estado.passo)
-	barraFama.Size = UDim2.fromScale(if pede then math.clamp(estado.xpFama / pede, 0, 1) else 1, 1)
-	menu.Visible = estado.lote ~= nil and not ligado and not Painel.aberto
-	barra.Visible, coluna.Visible = ligado, ligado
 	Trabalho.pausado = ligado
-	local item, n = jogador:GetAttribute("Item") or "", jogador:GetAttribute("Quantidade") or 0
-	naMao.Visible = n > 0 and not ligado and not Painel.aberto
-	quantos.Text = `{n}/{Progresso.carrega(estado.forca)}`
-	for outro, d in desenhos do
-		d.Visible = outro == item
-	end
+	Detalhe.pausar(ligado or ocupada())
+	hud.mostrar(estado, not ligado and not ocupada(), ligado)
 
-	local presos = if estado.lote then #estado.presos else 0
+	local visita = estado.visita -- no lote de um amigo, as dicas são de lá
+	local presos = if estado.lote and not visita then #estado.presos else 0
 	local codigo = if not estado.pronto
 		then "save.loading"
-		elseif not estado.lote
-		then "hud.claim_hint"
-		elseif ligado and Construir.modo == "mover" and not Construir.movendo then "build.pick"
-		elseif ligado and Construir.modo == "tirar" then "build.pick_remove"
+		elseif not estado.lote and not visita then "hud.claim_hint"
 		elseif presos > 0 then "build.blocked"
-		elseif estado.dica then estado.dica[1]
+		elseif estado.dica and not visita then estado.dica[1]
 		elseif not ligado then Trabalho.dica
 		else nil
-	dica.Visible = codigo ~= nil and not Painel.aberto
+	local texto: string? = nil
 	if codigo then
 		local falta = estado.dica and estado.dica[2]
-		textoDica.Text = t(codigo, { n = presos, item = if falta then t("item." .. falta) else "" })
-		dica.BackgroundColor3 = if codigo == "build.blocked" then COR.perigo else COR.vidro
+		texto = t(codigo, { n = presos, item = if falta then t("item." .. falta) else "" })
 	end
-	if not ligado then
-		return
-	end
-
-	ferramentas.place.Visible = Construir.noToque() and Construir.temMira()
-	ferramentas.rotate.Visible = Construir.movendo ~= nil or (Construir.item ~= nil and Catalogo.porId[Construir.item].tipo == "objeto")
-	ferramentas.move.BackgroundColor3 = if Construir.modo == "mover" then COR.laranja else COR.cartao
-	ferramentas.remove.BackgroundColor3 = if Construir.modo == "tirar" then COR.laranja else COR.cartao
-	for nome, b in abas do
-		b.BackgroundColor3 = if nome == aba then COR.laranja else COR.cartao
-	end
-	for _, item in Catalogo.ITENS do
-		local c = cartoes[item.id]
-		c.botao.Visible = item.aba == aba
-		if item.aba == aba then
-			if not c.vitrine then
-				c.vitrine = Ui.vitrine(Moldes[item.id], c.quadro)
-			end
-			local texto, cor = precoDoCartao(item.id)
-			c.preco.Text, c.preco.TextColor3 = texto, cor
-			local escolhido = Construir.item == item.id
-			c.borda.Color = if escolhido then COR.laranja else COR.linha
-			c.borda.Thickness = if escolhido then 3 else 1
-		end
+	obra.mostrar(estado, texto)
+	dica.Visible = texto ~= nil and not ligado and not ocupada()
+	if texto then
+		textoDica.Text = texto
+		selo.BackgroundColor3 = if codigo == "build.blocked" then COR.perigo else COR.laranja
 	end
 end
 Construir.aoMudar = redesenhar
 Construir.aoErrar = avisar
 Trabalho.aoMudar = redesenhar
 Trabalho.aoErrar = avisar
-Painel.aoMudar = redesenhar
+Trabalho.aoMirar = hud.agir
+Painel.aoMudar = function()
+	if Painel.aberto then
+		Janela.fechar()
+	end
+	redesenhar()
+end
+Janela.aoMudar = function()
+	if Janela.aberta and Painel.aberto then
+		Painel.abrir(nil)
+	end
+	redesenhar()
+end
 Painel.aoErrar = avisar
 
 -- o som de colocar alguma coisa: pá para campo, martelo para curral, madeira para o resto
@@ -323,7 +201,7 @@ local function somDeColocar(antes: any, novo: any)
 	end
 	for uid, o in novo.planta.objetos do
 		local velho = antes.planta.objetos[uid]
-		if not velho or velho.x ~= o.x or velho.z ~= o.z or velho.giro ~= o.giro then
+		if not velho or velho.x ~= o.x or velho.z ~= o.z or velho.giro ~= o.giro or velho.cor ~= o.cor or velho.detalhe ~= o.detalhe then
 			Sons.tocar(tela, if string.sub(o.id, 1, 5) == "field" then "campo" elseif o.id == "pen" then "cerca" else "movel")
 			return
 		end
@@ -362,9 +240,75 @@ end
 
 ------------------------------------------------------------------ ligar ao servidor
 
+-- B abre e fecha a construção, como no Vila Feliz
+UserInputService.InputBegan:Connect(function(entrada, naTela)
+	if entrada.KeyCode == Enum.KeyCode.B and not naTela and estado and estado.lote and not ocupada() then
+		Construir.ligar(not Construir.ativo)
+	end
+end)
+
 Construir.iniciar(pedir)
 Trabalho.iniciar(pedir, t)
+
+------------------------------------------------------------------ novidades
+-- Cada Cliente/Tela<Nome> tem iniciar(ctx). `ctx`:
+--   tela (ScreenGui), jogador, t(codigo, valores), idioma, hud (hud.botao), Janela, Ui, som(nome)
+--   estado() -> o que o servidor mandou (nil no começo): dinheiro, passo, lote, planta, extra[nome]...
+--   ouvir(funcao)   chama a cada mudança, com (estado, antes)
+--   cozinha(lote?) -> a tabela `e` do lote (o dele, sem nada); e[nome] é o que o servidor publicou
+--   pedir(acao, a, b, c) -> true/false; o erro já aparece na tela
+--   recado(codigo, valores, bom)
+--   livre() -> nem construindo nem com janela aberta
+local ouvintes: { (any, any) -> () } = {}
+local cozinhas = Canal.cozinhas()
+local function contar(antes: any)
+	for _, ouvir in ouvintes do
+		task.spawn(ouvir, estado, antes)
+	end
+end
+local ctx = {
+	tela = tela, jogador = jogador, t = t, idioma = idioma, hud = hud, Janela = Janela, Ui = Ui,
+	som = function(nome: string)
+		Sons.tocar(tela, nome)
+	end,
+	estado = function()
+		return estado
+	end,
+	ouvir = function(funcao: (any, any) -> ())
+		table.insert(ouvintes, funcao)
+		if estado then
+			task.spawn(funcao, estado, nil)
+		end
+	end,
+	cozinha = function(lote: number?)
+		local n = lote or (estado and estado.lote)
+		return if n then cozinhas[n] else nil
+	end,
+	pedir = function(acao: string, ...: any): boolean
+		local ok, foi, codigo, valores = pcall(pedir.InvokeServer, pedir, acao, ...)
+		if ok and not foi and codigo then
+			avisar(codigo, valores)
+		end
+		return ok and foi == true
+	end,
+	recado = function(codigo: string, valores: any?, bom: boolean?)
+		mostrarRecado(codigo, valores, if bom then COR.verdeAgua else COR.perigo)
+	end,
+	livre = function(): boolean
+		return not Construir.ativo and not ocupada()
+	end,
+}
+Janela.iniciar(ctx)
+for _, nome in Extras.NOMES do
+	local modulo = require(script.Parent:WaitForChild("Tela" .. nome)) :: any
+	task.spawn(modulo.iniciar, ctx)
+end
+
 ;(remotos:WaitForChild("Estado") :: RemoteEvent).OnClientEvent:Connect(function(novo)
+	if novo.recado then
+		mostrarRecado(novo.recado[1], novo.recado[2] or nil, if novo.recado[3] then COR.verdeAgua else COR.perigo)
+		return
+	end
 	if not novo.tudo and estado then
 		-- só uma parte mudou (um cliente pagou)
 		local antes = table.clone(estado)
@@ -377,16 +321,24 @@ Trabalho.iniciar(pedir, t)
 		end
 		redesenhar()
 		Painel.atualizar(estado)
+		Detalhe.atualizar(estado)
+		contar(antes)
 		return
 	end
 	somDeColocar(estado, novo)
+	for _, nome in { "visita", "ajudas", "ajudantes" } do -- só vêm quando mudam (ModuloAmigos)
+		novo[nome] = estado and estado[nome]
+	end
 	novo.fama = Progresso.fama(novo.passo)
+	local antes = estado
 	estado = novo
 	Painel.atualizar(novo)
+	Detalhe.atualizar(novo)
 	Construir.atualizar(novo)
 	Trabalho.atualizar(novo)
 	redesenhar()
 	marcarPresos()
+	contar(antes)
 end)
 task.spawn(function()
 	pedir:InvokeServer("estado")
@@ -397,7 +349,7 @@ end)
 local escondidos: { [Instance]: boolean } = {}
 while true do
 	task.wait(0.2)
-	acertarRelogio()
+	hud.passar(Ceu.hora(), estado and (estado.visita or estado).lote)
 	local todas = workspace:FindFirstChild("Restaurants")
 	local cabeca = jogador.Character and jogador.Character:FindFirstChild("Head")
 	for _, raiz in if todas then todas:GetChildren() else {} do

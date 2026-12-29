@@ -5,9 +5,12 @@ local PhysicsService = game:GetService("PhysicsService")
 
 PhysicsService:RegisterCollisionGroup("Vehicles")
 PhysicsService:RegisterCollisionGroup("VehicleWall")
+PhysicsService:RegisterCollisionGroup("People") -- os jogadores: carro não empurra nem prende ninguém
 for _, grupo in PhysicsService:GetRegisteredCollisionGroups() do
 	PhysicsService:CollisionGroupSetCollidable("VehicleWall", grupo.name, grupo.name == "Vehicles")
 end
+PhysicsService:CollisionGroupSetCollidable("Vehicles", "People", false)
+PhysicsService:CollisionGroupSetCollidable("Vehicles", "Vehicles", false)
 
 local function cadaUm(etiqueta: string, faz: (Instance) -> ())
 	CollectionService:GetInstanceAddedSignal(etiqueta):Connect(faz)
@@ -36,3 +39,26 @@ cadaUm("Vehicle", function(veiculo)
 	end
 	veiculo.DescendantAdded:Connect(marcar)
 end)
+
+local function pessoa(boneco: Model)
+	local function por(peca: Instance)
+		if peca:IsA("BasePart") then
+			peca.CollisionGroup = "People"
+		end
+	end
+	for _, peca in boneco:GetDescendants() do
+		por(peca)
+	end
+	boneco.DescendantAdded:Connect(por)
+end
+local function jogador(j: Player)
+	j.CharacterAdded:Connect(pessoa)
+	if j.Character then
+		pessoa(j.Character)
+	end
+end
+local Players = game:GetService("Players")
+Players.PlayerAdded:Connect(jogador)
+for _, j in Players:GetPlayers() do
+	jogador(j)
+end
