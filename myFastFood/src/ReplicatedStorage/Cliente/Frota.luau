@@ -47,7 +47,7 @@ end
 
 local function novoEntregador(raiz: BasePart): any
 	local molde = People:FindFirstChild("garcom")
-	if not molde then
+	if not molde or not molde:FindFirstChild("HumanoidRootPart") or not molde:FindFirstChildOfClass("Humanoid") then
 		return nil -- ainda chegando do servidor
 	end
 	local m = molde:Clone()

@@ -154,8 +154,35 @@ local function transparencia(p: any, valor: number)
 	p.sumido = valor
 end
 
+-- Um avatar vem do servidor em pedaços: só serve quando tem o corpo e todas as peças.
+local function temCorpo(molde: Instance?): boolean
+	return molde ~= nil and molde:FindFirstChild("HumanoidRootPart") ~= nil and molde:FindFirstChildOfClass("Humanoid") ~= nil
+end
+local function inteiro(molde: Instance?): boolean
+	return temCorpo(molde) and #(molde :: Instance):GetDescendants() >= ((molde :: Instance):GetAttribute("Pecas") or 0)
+end
+
+local ESPERA_AVATAR = 3 -- segundos; depois disso, vem uma pessoa comum no lugar
+local function escolherMolde(p: any): Instance?
+	local molde = People:FindFirstChild(tostring(p.cena.v))
+	if not p.comum and inteiro(molde) then
+		return molde
+	end
+	p.pediu = p.pediu or os.clock()
+	if not p.comum and os.clock() - p.pediu < ESPERA_AVATAR then
+		return nil
+	end
+	for k = 1, 8 do
+		local outro = People:FindFirstChild("p" .. k)
+		if temCorpo(outro) then
+			return outro
+		end
+	end
+	return nil
+end
+
 local function criarBoneco(l: Lote, p: any): boolean
-	local molde = People:FindFirstChild(tostring(p.cena.v)) or People:FindFirstChild("p1")
+	local molde = escolherMolde(p)
 	if not molde then
 		return false -- ainda chegando do servidor: tenta de novo
 	end
@@ -480,6 +507,21 @@ local function atualizar(l: Lote, p: any, agora: number, dt: number, k: any)
 	end
 end
 
+-- Um boneco com defeito não pode parar os outros: refaz só ele, com uma pessoa comum; se nem assim, desiste dele.
+local function refazer(l: Lote, uid: string, p: any, erro: any)
+	p.erros = (p.erros or 0) + 1
+	if p.erros <= 2 then
+		warn(`Boneco {uid} ({p.cena.v}): {erro}`)
+	end
+	pcall(apagar, p)
+	if p.morreu then
+		l.gente[uid] = nil
+		return
+	end
+	-- começa do zero, só com o que o servidor contou
+	l.gente[uid] = { cena = p.cena, uid = p.uid, mudou = true, comum = true, erros = p.erros, desistiu = p.erros >= 3 }
+end
+
 local quadro = 0
 RunService.RenderStepped:Connect(function(dt)
 	quadro += 1
@@ -503,8 +545,13 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			local passou = if l.perto > LONGE then dt * 4 else dt
 			for uid, p in l.gente do
-				atualizar(l, p, agora, passou, cozinhas[n] and cozinhas[n].k)
-				if p.morreu then
+				if p.desistiu then
+					continue
+				end
+				local ok, erro = pcall(atualizar, l, p, agora, passou, cozinhas[n] and cozinhas[n].k)
+				if not ok then
+					refazer(l, uid, p, erro)
+				elseif p.morreu then
 					local k = (relogio - p.morreu) / 0.4
 					if k >= 1 then
 						apagar(p)

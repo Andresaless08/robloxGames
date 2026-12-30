@@ -53,6 +53,7 @@ local function guardar(modelo: Model, nome: string)
 	modelo.PrimaryPart = raiz
 	modelo:SetAttribute("Altura", humanoide.HipHeight + raiz.Size.Y / 2) -- da sola ao centro
 	modelo.Name = nome
+	modelo:SetAttribute("Pecas", #modelo:GetDescendants()) -- o aparelho só usa quando chegaram todas
 	modelo.Parent = pasta
 end
 

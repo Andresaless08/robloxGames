@@ -1,6 +1,7 @@
 -- Trabalhar no próprio restaurante, ou no do amigo que se visita: um botão só, que vai para o lugar mais perto onde há algo a fazer,
 -- etiquetas com o estoque em cima das máquinas e uma seta no próximo passo. Quem decide é o servidor.
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -357,29 +358,51 @@ function Trabalho.iniciar(comoPedir: RemoteFunction, t: (string, any?) -> string
 	jogador:GetAttributeChangedSignal("Item"):Connect(function()
 		Trabalho.aoMudar()
 	end)
+	-- A tecla E do Roblox só vale com o lugar aparecendo na câmera. De costas para ele, vale por aqui.
+	local naTela = 0
+	ProximityPromptService.PromptShown:Connect(function()
+		naTela += 1
+	end)
+	ProximityPromptService.PromptHidden:Connect(function()
+		naTela = math.max(0, naTela - 1)
+	end)
+	UserInputService.InputBegan:Connect(function(entrada, naInterface)
+		if entrada.KeyCode == botao.KeyboardKeyCode and not naInterface and naTela == 0 and botao.Enabled and ProximityPromptService.Enabled then
+			Trabalho.agir()
+		end
+	end)
+	local function olhar()
+		onde = estado and (estado.visita or estado)
+		local e = onde and onde.lote and cozinhas[onde.lote]
+		if e and (not e.k or not e.m) then
+			e = nil -- ainda chegando
+		end
+		if e and not Trabalho.pausado then
+			local m = mao()
+			mirar(e, m)
+			etiquetar(e)
+			local codigo = guiar(e, m)
+			seta.Enabled = Trabalho.alvo ~= nil
+			if codigo ~= Trabalho.dica then
+				Trabalho.dica = codigo
+				Trabalho.aoMudar()
+			end
+		elseif botao.Enabled or seta.Enabled or mostrado ~= "" or next(etiquetas) then
+			botao.Enabled, seta.Enabled = false, false
+			mostrarBaloes(nil, {})
+			Trabalho.alvo = nil
+			mostrarAcao(nil, "")
+			etiquetar(nil)
+		end
+	end
+	-- um erro numa volta (a planta e a cozinha do amigo chegam em momentos diferentes) não pode acabar com o botão
+	local avisou = false
 	task.spawn(function()
 		while true do
-			onde = estado and (estado.visita or estado)
-			local e = onde and onde.lote and cozinhas[onde.lote]
-			if e and (not e.k or not e.m) then
-				e = nil -- ainda chegando
-			end
-			if e and not Trabalho.pausado then
-				local m = mao()
-				mirar(e, m)
-				etiquetar(e)
-				local codigo = guiar(e, m)
-				seta.Enabled = Trabalho.alvo ~= nil
-				if codigo ~= Trabalho.dica then
-					Trabalho.dica = codigo
-					Trabalho.aoMudar()
-				end
-			elseif botao.Enabled or seta.Enabled or mostrado ~= "" or next(etiquetas) then
-				botao.Enabled, seta.Enabled = false, false
-				mostrarBaloes(nil, {})
-				Trabalho.alvo = nil
-				mostrarAcao(nil, "")
-				etiquetar(nil)
+			local ok, erro = pcall(olhar)
+			if not ok and not avisou then
+				avisou = true
+				warn("Botão de trabalho: " .. tostring(erro))
 			end
 			task.wait(0.1)
 		end
